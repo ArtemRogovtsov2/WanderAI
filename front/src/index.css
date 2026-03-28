@@ -1,0 +1,411 @@
+@import 'tailwindcss';
+
+/*
+  WanderAI design tokens (краткий гайд в коде)
+  — Фон: wa-base (глубокий), wa-elevated / wa-card (карточки)
+  — Бренд: wa-brand (индиго), акцент CTA: wa-accent (бирюза) + градиент primary
+  — Типографика: font-display для H1/H2, font-sans для текстов
+  — Кнопки: .wa-btn-primary | .wa-btn-secondary | .wa-btn-ghost
+  — Поля: .wa-label + .wa-input; ошибки: .wa-field-error
+*/
+@theme {
+  --font-sans:
+    'DM Sans', 'Noto Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-display: 'Outfit', 'DM Sans', 'Noto Sans', system-ui, sans-serif;
+  --color-wa-base: #070b14;
+  --color-wa-elevated: #0c1220;
+  --color-wa-card: #111827;
+  --color-wa-brand: #6366f1;
+  --color-wa-accent: #2dd4bf;
+}
+
+@layer components {
+  .wa-page {
+    @apply mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16;
+  }
+  .wa-h1 {
+    @apply font-display text-3xl font-bold tracking-tight text-white sm:text-4xl;
+  }
+  .wa-h2 {
+    @apply font-display text-xl font-semibold tracking-tight text-white sm:text-2xl;
+  }
+  .wa-lead {
+    @apply mt-3 max-w-2xl text-base leading-relaxed text-slate-400;
+  }
+  .wa-btn-primary {
+    @apply inline-flex min-h-12 min-w-[8rem] items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 px-6 text-sm font-semibold text-white shadow-lg shadow-indigo-950/35 transition hover:from-indigo-500 hover:to-teal-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/40 focus-visible:ring-offset-2 focus-visible:ring-offset-wa-base active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45;
+  }
+  .wa-btn-secondary {
+    @apply inline-flex min-h-12 items-center justify-center rounded-xl border border-white/15 bg-white/5 px-6 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-wa-base active:scale-[0.98];
+  }
+  .wa-btn-ghost {
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-600/90 bg-transparent px-4 text-sm font-medium text-slate-200 transition hover:border-teal-500/35 hover:bg-slate-800/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30;
+  }
+  .wa-label {
+    @apply mb-1.5 block text-xs font-medium text-slate-400;
+  }
+  .wa-input {
+    @apply min-h-11 w-full rounded-xl border border-slate-600/80 bg-slate-950/50 px-3.5 text-sm text-slate-100 shadow-inner shadow-black/10 outline-none transition placeholder:text-slate-500 focus:border-teal-500/45 focus:ring-2 focus:ring-teal-500/15;
+  }
+  .wa-field-error {
+    @apply mt-1.5 text-xs font-medium text-amber-200/95;
+  }
+  .wa-form-block {
+    @apply space-y-5 rounded-2xl border border-white/10 bg-wa-card/70 p-6 sm:p-8;
+  }
+  .wa-card-tour {
+    @apply flex h-full min-h-[28rem] flex-col overflow-hidden rounded-2xl border border-white/10 bg-wa-card/60 shadow-md transition hover:border-teal-500/25 hover:shadow-lg hover:shadow-teal-950/10;
+  }
+  .wa-nav-link {
+    @apply inline-flex shrink-0 items-center rounded-lg px-3 py-2.5 text-sm font-medium whitespace-nowrap transition;
+  }
+  .wa-nav-link-active {
+    @apply bg-teal-500/15 text-teal-100 shadow-sm ring-1 ring-teal-500/25;
+  }
+  .wa-nav-link-idle {
+    @apply text-slate-300 hover:bg-white/8 hover:text-white;
+  }
+}
+
+/* ---- WanderAI motion (respect reduced motion) ---- */
+@keyframes wa-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wa-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wa-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes wa-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wa-slide-up-bar {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wa-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes wa-msg-user-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) translateX(0);
+  }
+}
+
+@keyframes wa-shimmer-bg {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes wa-glow-pulse {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.28;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes wa-pulse-ring {
+  0% {
+    transform: scale(0.88);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+}
+
+.wa-page-enter {
+  animation: wa-fade-in 0.45s ease-out both;
+}
+
+.wa-hero {
+  animation: wa-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wa-hero-delay {
+  animation-delay: 0.06s;
+}
+
+.wa-form-card {
+  animation: wa-scale-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.wa-field {
+  animation: wa-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wa-field-0 {
+  animation-delay: 0.18s;
+}
+.wa-field-1 {
+  animation-delay: 0.24s;
+}
+.wa-field-2 {
+  animation-delay: 0.3s;
+}
+.wa-field-3 {
+  animation-delay: 0.36s;
+}
+.wa-field-4 {
+  animation-delay: 0.42s;
+}
+
+.wa-chat-shell {
+  animation: wa-fade-in 0.4s ease-out both;
+}
+
+.wa-chat-header {
+  animation: wa-slide-down 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wa-msg-in {
+  animation: wa-msg-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wa-msg-user-in {
+  animation: wa-msg-user-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wa-input-bar {
+  animation: wa-slide-up-bar 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.wa-typing-in {
+  animation: wa-fade-up 0.35s ease-out both;
+}
+
+.wa-error-in {
+  animation: wa-fade-up 0.35s ease-out both;
+}
+
+/* Появление пункта «Карта» в шапке и вкладки на экране плана */
+.wa-nav-map-reveal {
+  animation: wa-fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wa-tab-map-reveal {
+  animation: wa-fade-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wa-map-route-refresh {
+  animation: wa-fade-in 0.42s ease-out both;
+}
+
+.wa-bg-orb {
+  animation: wa-glow-pulse 10s ease-in-out infinite;
+}
+
+.wa-bg-orb-delay {
+  animation: wa-shimmer-bg 12s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-page-enter,
+  .wa-hero,
+  .wa-hero-delay,
+  .wa-form-card,
+  .wa-field,
+  .wa-field-0,
+  .wa-field-1,
+  .wa-field-2,
+  .wa-field-3,
+  .wa-field-4,
+  .wa-chat-shell,
+  .wa-chat-header,
+  .wa-msg-in,
+  .wa-msg-user-in,
+  .wa-input-bar,
+  .wa-typing-in,
+  .wa-error-in,
+  .wa-nav-map-reveal,
+  .wa-tab-map-reveal,
+  .wa-map-route-refresh,
+  .wa-bg-orb,
+  .wa-bg-orb-delay {
+    animation: none !important;
+    animation-delay: 0s !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  min-height: 100svh;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+#root {
+  min-height: 100dvh;
+  min-height: 100svh;
+}
+
+/* Leaflet: нумерованные маркеры маршрута */
+.wa-route-marker-wrap {
+  background: none !important;
+  border: none !important;
+}
+.wa-route-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #0d9488;
+  border: 2px solid rgba(15, 23, 42, 0.9);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.wa-route-marker-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #7c3aed 0%, #059669 100%);
+  border: 2px solid rgba(15, 23, 42, 0.9);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 2px 12px rgba(124, 58, 237, 0.35);
+}
+
+/* Мини-остановки вдоль трассы (ориентиры) */
+.wa-route-break {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 2px solid rgba(15, 23, 42, 0.95);
+  font-size: 11px;
+  line-height: 1;
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+}
+.wa-route-break-toilet {
+  background: #475569;
+  color: #e2e8f0;
+}
+.wa-route-break-both {
+  background: linear-gradient(135deg, #d97706 0%, #64748b 100%);
+  color: #fff;
+  font-size: 10px;
+}
+
+@keyframes wa-map-load-dots {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.wa-map-loading-dots span {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 3px;
+  border-radius: 9999px;
+  background: #5eead4;
+  animation: wa-map-load-dots 1.2s ease-in-out infinite;
+}
+.wa-map-loading-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.wa-map-loading-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.leaflet-container {
+  background: #0f172a;
+  font-family: var(--font-sans);
+}
