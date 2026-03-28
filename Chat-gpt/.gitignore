@@ -1,0 +1,10 @@
+# Секреты — никогда не коммитить (ключи в .env только локально)
+.env
+.env.*
+!.env.example
+
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.Python

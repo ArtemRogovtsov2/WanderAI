@@ -10,8 +10,18 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+build
+.next
+.cache
+.turbo
+*.tsbuildinfo
 *.local
+
+# Секреты и локальная конфигурация (в т.ч. Chat-gpt/.env с API-ключами)
 .env
+.env.*
+!.env.example
+Chat-gpt/.env
 
 # Editor directories and files
 .vscode/*
