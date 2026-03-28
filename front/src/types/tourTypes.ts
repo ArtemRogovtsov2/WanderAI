@@ -21,6 +21,35 @@ export interface TourDayPlan {
   description: string
 }
 
+/** Тип остановки на дорожном маршруте (ИИ / ручной ввод организатора) */
+export type TourRoadStopType = 'food' | 'toilet' | 'photo' | 'rest' | 'waypoint'
+
+export interface TourRoadStop {
+  /** Порядок в списке (1-based) */
+  order: number
+  /** Название или ориентир */
+  name: string
+  lat?: number
+  lng?: number
+  /** Время прибытия, локальное (строка HH:MM) */
+  arrivalTime?: string
+  /** Время выезда */
+  departureTime?: string
+  stopType: TourRoadStopType
+  /** Краткий комментарий для гостей */
+  comment?: string
+  /** Минуты в пути от предыдущей точки (0 для старта) */
+  legMinutesFromPrevious?: number
+}
+
+/** Детальный маршрут по дороге между пунктами (платный ИИ для организаторов) */
+export interface TourRoadRoute {
+  summary?: string
+  /** Суммарное время в пути (мин), без длительности остановок */
+  totalTravelMinutes?: number
+  stops: TourRoadStop[]
+}
+
 export interface TourItem {
   id: string
   slug: string
@@ -28,6 +57,8 @@ export interface TourItem {
   shortDescription: string
   /** Полный маршрут по дням */
   itinerary: TourDayPlan[]
+  /** Дорожный маршрут с остановками (кафе, туалет, фото и т.д.) — опционально */
+  roadRoute?: TourRoadRoute
   /** KGS */
   priceFrom: number
   priceModel: PriceModel
@@ -111,4 +142,43 @@ export interface StoredAuthUser {
   organizer?: Pick<OrganizerProfile, 'companyName' | 'description' | 'phone' | 'messengers'> & {
     contactEmail?: string
   }
+  /** Платный доступ к генерации дорожных маршрутов ИИ (демо: включается в кабинете) */
+  organizerAiRoutePaid?: boolean
+}
+
+/** Отзыв на тур (локально, до подключения API) */
+export interface TourReview {
+  id: string
+  tourSlug: string
+  authorEmail: string
+  authorName: string
+  rating: 1 | 2 | 3 | 4 | 5
+  text: string
+  createdAt: string
+}
+
+export type BookingMessageRole = 'traveler' | 'organizer' | 'system'
+
+export interface BookingChatMessage {
+  id: string
+  from: BookingMessageRole
+  text: string
+  at: string
+}
+
+/** Диалог бронирования / чат с организатором */
+export interface BookingThread {
+  id: string
+  tourSlug: string
+  tourTitle: string
+  organizerId: string
+  /** Email для сопоставления с организатором (владелец тура или контакт из сида) */
+  organizerEmail: string
+  travelerEmail: string
+  travelerName: string
+  messages: BookingChatMessage[]
+  /** Организатор отметил, что тур завершён — путешественник может оставить отзыв */
+  tourCompleted?: boolean
+  createdAt: string
+  updatedAt: string
 }

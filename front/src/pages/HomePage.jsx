@@ -42,19 +42,19 @@ export default function HomePage() {
             aria-hidden
           />
         </div>
-        <div className="relative mx-auto max-w-4xl px-4 pb-24 pt-16 text-center sm:px-6 sm:pb-32 sm:pt-28">
+        <div className="relative mx-auto max-w-4xl px-4 pb-20 pt-12 text-center sm:px-6 sm:pb-32 sm:pt-28">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-300/90 sm:text-sm">
             {t.home.heroBadge}
           </p>
-          <h1 className="mt-6 text-balance font-display text-3xl font-bold leading-[1.12] text-white sm:text-5xl md:text-[2.65rem] md:leading-[1.12]">
+          <h1 className="mt-5 text-balance font-display text-[1.65rem] font-bold leading-[1.15] text-white sm:mt-6 sm:text-5xl md:text-[2.65rem] md:leading-[1.12]">
             {t.home.heroTitle}
           </h1>
           <p className="mx-auto mt-7 max-w-2xl text-pretty text-base leading-relaxed text-slate-200/92 sm:text-lg">
             {t.home.heroLead}
           </p>
-          <div className="mt-11 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
+          <div className="mt-9 flex w-full flex-col items-stretch justify-center gap-3 sm:mt-11 sm:flex-row sm:items-center sm:gap-4">
             {!isOrganizer ? (
-              <Link to="/catalog" className="wa-btn-primary w-full max-w-xs sm:w-auto">
+              <Link to="/catalog" className="wa-btn-primary min-h-[52px] w-full max-w-none sm:max-w-xs sm:w-auto">
                 {t.home.ctaCatalog}
               </Link>
             ) : null}

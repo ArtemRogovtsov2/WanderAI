@@ -21,6 +21,7 @@ function persistSessionMeta(u) {
         age: u.age,
         nationality: u.nationality,
         avatarUrl: u.avatarUrl,
+        organizerAiRoutePaid: u.organizerAiRoutePaid,
       })
     )
   } catch {
@@ -55,7 +56,10 @@ function readStoredUser() {
       typeof o.avatarUrl === 'string' && o.avatarUrl.startsWith('data:image/') && o.avatarUrl.length < 2_400_000
         ? o.avatarUrl
         : undefined
-    return { name, email, role, phone, age, nationality, travelerPreferences, organizer, avatarUrl }
+    const organizerAiRoutePaid = o.organizerAiRoutePaid === true
+    const u = { name, email, role, phone, age, nationality, travelerPreferences, organizer, avatarUrl }
+    if (organizerAiRoutePaid) u.organizerAiRoutePaid = true
+    return u
   } catch {
     return null
   }
@@ -113,6 +117,9 @@ export function AuthProvider({ children }) {
       } else if (sameEmail?.avatarUrl) {
         u.avatarUrl = sameEmail.avatarUrl
       }
+      if (payload.organizerAiRoutePaid === true || sameEmail?.organizerAiRoutePaid === true) {
+        u.organizerAiRoutePaid = true
+      }
       setUser(u)
       persist(u)
       persistSessionMeta(u)
@@ -160,6 +167,12 @@ export function AuthProvider({ children }) {
           }
         } else if (prev.avatarUrl) {
           out.avatarUrl = prev.avatarUrl
+        }
+        if (Object.prototype.hasOwnProperty.call(patch, 'organizerAiRoutePaid')) {
+          if (patch.organizerAiRoutePaid === true) out.organizerAiRoutePaid = true
+          else delete out.organizerAiRoutePaid
+        } else if (prev.organizerAiRoutePaid) {
+          out.organizerAiRoutePaid = true
         }
         persist(out)
         persistSessionMeta(out)

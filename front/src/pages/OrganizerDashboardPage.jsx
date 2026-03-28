@@ -8,7 +8,7 @@ import { useI18n } from '../context/I18nContext.jsx'
 export default function OrganizerDashboardPage() {
   const { t } = useI18n()
   const d = t.organizerDashboard
-  const { user } = useAuth()
+  const { user, updateUser } = useAuth()
   const { myPublishedTours } = useCatalogTours()
   const { setAuthView } = useOutletContext() || {}
 
@@ -30,13 +30,46 @@ export default function OrganizerDashboardPage() {
   return (
     <>
       <DocumentTitle title={SEO_ORGANIZER_DASHBOARD.title} description={SEO_ORGANIZER_DASHBOARD.description} />
-      <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-        <h1 className="font-display text-2xl font-bold text-white">{d.title}</h1>
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+        <h1 className="font-display text-xl font-bold text-white sm:text-2xl">{d.title}</h1>
         <p className="mt-2 text-sm text-slate-400">
           {user.organizer?.companyName || user.name} · {d.subtitle}
         </p>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+        <section
+          id="organizer-ai-route"
+          className="scroll-mt-24 mt-8 rounded-2xl border border-amber-500/25 bg-amber-950/15 p-5 sm:p-6"
+        >
+          <h2 className="font-display text-base font-semibold text-amber-100/95 sm:text-lg">{d.cardAiRouteTitle}</h2>
+          <p className="mt-2 text-sm text-slate-400">{d.cardAiRouteBody}</p>
+          {user.organizerAiRoutePaid ? (
+            <p className="mt-4 text-sm font-medium text-teal-200/90">{d.cardAiRouteActive}</p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => updateUser({ organizerAiRoutePaid: true })}
+              className="mt-4 min-h-[52px] w-full rounded-xl bg-gradient-to-r from-amber-600 to-teal-600 px-5 text-sm font-semibold text-white sm:w-auto sm:px-8"
+            >
+              {d.cardAiRouteDemoActivate}
+            </button>
+          )}
+          <Link
+            to="/organizer/tours/new"
+            className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-white/15 px-4 text-sm font-medium text-slate-200 transition hover:bg-white/5 sm:w-auto"
+          >
+            {d.cardEditorAiRouteCta} →
+          </Link>
+        </section>
+
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
+          <Link
+            to="/organizer/messages"
+            className="rounded-2xl border border-teal-500/30 bg-teal-950/25 p-6 transition hover:border-teal-400/50"
+          >
+            <h2 className="font-semibold text-white">{d.cardMessagesTitle}</h2>
+            <p className="mt-2 text-sm text-slate-400">{d.cardMessagesBody}</p>
+            <span className="mt-4 inline-block text-sm text-teal-300">{d.cardMessagesCta} →</span>
+          </Link>
           <Link
             to="/organizer/tours/new"
             className="rounded-2xl border border-violet-500/30 bg-violet-950/30 p-6 transition hover:border-violet-400/50"

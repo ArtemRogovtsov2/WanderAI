@@ -60,7 +60,7 @@ export default function TourCard({ tour, matchMeta }) {
 
   return (
     <article className="group/tour wa-card-tour">
-      <div className="relative aspect-[16/10] shrink-0 bg-slate-800">
+      <div className="relative h-44 shrink-0 overflow-hidden bg-slate-800 sm:h-auto sm:aspect-[16/10] sm:max-h-none">
         {tour.coverImage ? (
           <img src={tour.coverImage} alt="" className="h-full w-full object-cover" loading="lazy" />
         ) : null}
@@ -166,6 +166,14 @@ export default function TourCard({ tour, matchMeta }) {
           >
             {tc.details}
           </Link>
+          {showFavorite ? (
+            <Link
+              to={`/tours/${tour.slug}`}
+              className="mt-2 block text-center text-xs font-medium text-indigo-300/90 hover:text-indigo-200 hover:underline"
+            >
+              {tc.askOrganizer}
+            </Link>
+          ) : null}
         </div>
       </div>
     </article>

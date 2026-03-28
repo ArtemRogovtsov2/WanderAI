@@ -1,0 +1,43 @@
+import { Link } from 'react-router-dom'
+import DocumentTitle from '../components/layout/DocumentTitle.jsx'
+import { useI18n } from '../context/I18nContext.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
+import { useBookingChats } from '../context/BookingChatsContext.jsx'
+
+export default function TravelerChatsPage() {
+  const { t } = useI18n()
+  const bc = t.bookingChat
+  const { user } = useAuth()
+  const { listForTraveler } = useBookingChats()
+  const list = user?.email ? listForTraveler(user.email) : []
+
+  return (
+    <>
+      <DocumentTitle title={bc.listTitleTraveler} description={bc.listDesc} />
+      <div className="wa-page max-w-2xl">
+        <h1 className="wa-h1">{bc.listTitleTraveler}</h1>
+        <p className="wa-lead">{bc.listLeadTraveler}</p>
+
+        {list.length === 0 ? (
+          <p className="mt-10 text-sm text-slate-500">{bc.listEmptyTraveler}</p>
+        ) : (
+          <ul className="mt-8 space-y-3">
+            {list.map((th) => (
+              <li key={th.id}>
+                <Link
+                  to={`/chats/${th.id}`}
+                  className="flex flex-col gap-1 rounded-xl border border-white/10 bg-slate-950/50 px-4 py-4 transition hover:border-teal-500/30"
+                >
+                  <span className="font-medium text-white">{th.tourTitle}</span>
+                  <span className="text-xs text-slate-500">
+                    {th.tourCompleted ? bc.badgeCompleted : bc.badgeActive} · {th.messages.length} {bc.messages}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  )
+}

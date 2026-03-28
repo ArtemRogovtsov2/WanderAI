@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useI18n } from '../../context/I18nContext.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import UserAvatar from '../ui/UserAvatar.jsx'
@@ -21,6 +21,7 @@ export default function PlannerNav({ onOpenAuth }) {
   const { t, lang, setLang } = useI18n()
   const { user, isLoggedIn } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
   const isOrganizer = user?.role === 'organizer'
   const isTraveler = isLoggedIn && user?.role === 'traveler'
@@ -49,6 +50,9 @@ export default function PlannerNav({ onOpenAuth }) {
                 <NavLink to="/favorites" onClick={oc} className={({ isActive }) => linkClass(isActive, mobile)}>
                   {t.nav.favorites}
                 </NavLink>
+                <NavLink to="/chats" onClick={oc} className={({ isActive }) => linkClass(isActive, mobile)}>
+                  {t.nav.chats}
+                </NavLink>
               </>
             ) : null}
             {!isLoggedIn ? (
@@ -66,6 +70,9 @@ export default function PlannerNav({ onOpenAuth }) {
             <NavLink to="/organizer/tours/new" onClick={oc} className={({ isActive }) => linkClass(isActive, mobile)}>
               {t.nav.createTour}
             </NavLink>
+            <NavLink to="/organizer/messages" onClick={oc} className={({ isActive }) => linkClass(isActive, mobile)}>
+              {t.nav.organizerMessages}
+            </NavLink>
           </>
         ) : null}
         <NavLink to="/help" onClick={oc} className={({ isActive }) => linkClass(isActive, mobile)}>
@@ -75,12 +82,26 @@ export default function PlannerNav({ onOpenAuth }) {
     )
   }
 
+  const showMobileBack = location.pathname !== '/' && location.pathname !== ''
+
   return (
-    <header className="sticky top-0 z-[100] border-b border-white/10 bg-wa-base/90 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-3 sm:px-6">
+    <header className="sticky top-0 z-[100] border-b border-white/10 bg-wa-base/95 pt-[max(0.35rem,env(safe-area-inset-top,0px))] backdrop-blur-xl">
+      <div className="mx-auto flex max-w-6xl items-center gap-1.5 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+        {showMobileBack ? (
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 text-slate-200 transition hover:bg-white/10 lg:hidden"
+            aria-label={t.nav.back}
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+        ) : null}
         <Link
           to="/"
-          className="shrink-0 font-display text-lg font-semibold tracking-tight text-white transition-opacity hover:opacity-90 sm:text-xl"
+          className="min-w-0 shrink font-display text-base font-semibold tracking-tight text-white transition-opacity hover:opacity-90 sm:text-xl"
           aria-label={t.nav.brandHome}
         >
           {t.nav.brandName}

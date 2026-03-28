@@ -157,6 +157,11 @@ export default function ProfilePage() {
               {t.nav.aiMatch} →
             </Link>
           </div>
+          <div>
+            <Link to="/chats" className="text-sm text-teal-400 hover:underline">
+              {p.chatsAndBookings} →
+            </Link>
+          </div>
         </div>
       ) : null}
 
@@ -175,6 +180,9 @@ export default function ProfilePage() {
             <div className="mt-4 flex flex-wrap gap-3">
               <Link to="/organizer/tours/new" className="text-sm text-teal-400 hover:underline">
                 {t.nav.createTour} →
+              </Link>
+              <Link to="/organizer/messages" className="text-sm text-violet-300 hover:underline">
+                {t.nav.organizerMessages} →
               </Link>
             </div>
           </div>

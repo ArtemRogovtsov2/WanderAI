@@ -338,12 +338,12 @@ export default function TourMatchForm({ compact = false }) {
             ))}
           </div>
         </fieldset>
-        <div className="flex flex-wrap gap-3 pt-2">
-          <button type="submit" className="wa-btn-primary">
+        <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap">
+          <button type="submit" className="wa-btn-primary min-h-[52px] w-full sm:w-auto">
             {m.submit}
           </button>
           {submitted ? (
-            <button type="button" onClick={handleReset} className="wa-btn-secondary">
+            <button type="button" onClick={handleReset} className="wa-btn-secondary min-h-[48px] w-full sm:w-auto">
               {m.reset}
             </button>
           ) : null}

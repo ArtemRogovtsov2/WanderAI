@@ -256,6 +256,15 @@ export function getToursByOrganizerId(organizerId) {
  * Объединённое представление организатора для карточки и страницы тура.
  * @param {import('../types/tourTypes').TourItem} tour
  */
+/** Email и id для чата/брони (владелец публикации или контакт из сида) */
+export function getOrganizerContactForTour(tour, org) {
+  if (!tour) return { organizerEmail: '', organizerId: '' }
+  const email = String(
+    tour.organizerOwnerEmail || org?.email || tour.organizerSnapshot?.email || ''
+  ).trim()
+  return { organizerEmail: email, organizerId: tour.organizerId || '' }
+}
+
 export function resolveTourOrganizer(tour) {
   if (!tour) return null
   const seed = getOrganizerById(tour.organizerId)

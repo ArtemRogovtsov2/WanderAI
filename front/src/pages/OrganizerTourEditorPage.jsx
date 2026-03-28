@@ -5,9 +5,15 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useCatalogTours } from '../context/CatalogToursContext.jsx'
 import { useI18n } from '../context/I18nContext.jsx'
 import { ORGANIZER_TOUR_JSON_SYSTEM, buildUserPromptForTourGeneration } from '../ai/generateTourFromPrompt.ts'
+import {
+  ORGANIZER_ROAD_ROUTE_JSON_SYSTEM,
+  buildUserPromptForRoadRoute,
+} from '../ai/generateOrganizerRoadRoute.ts'
 import { postChatMessages } from '../services/assistantChatService'
 import { humanizeChatError } from '../utils/humanizeError.js'
 import { extractJsonObject } from '../utils/extractJsonFromAssistant.ts'
+import { normalizeTourRoadRoute } from '../utils/normalizeTourRoadRoute.ts'
+import TourRoadRouteSection from '../components/tours/TourRoadRouteSection.jsx'
 import heroHomeWebp from '@assets/hero-home.webp'
 import { SEED_ORGANIZERS } from '../data/toursSeed.js'
 
@@ -108,6 +114,7 @@ export default function OrganizerTourEditorPage() {
   const { t } = useI18n()
   const e = t.organizerTourEditor
   const { isLoggedIn, user } = useAuth()
+  const hasAiRouteAccess = user?.role === 'organizer' && user?.organizerAiRoutePaid === true
   const { publishTour } = useCatalogTours()
   const navigate = useNavigate()
   const [platformOrganizerId, setPlatformOrganizerId] = useState(SEED_ORGANIZERS[0]?.id ?? '')
@@ -116,6 +123,16 @@ export default function OrganizerTourEditorPage() {
   const [aiLoading, setAiLoading] = useState(false)
   const [aiError, setAiError] = useState(null)
   const [saveError, setSaveError] = useState(null)
+
+  const [routeFrom, setRouteFrom] = useState('Бишкек')
+  const [routeTo, setRouteTo] = useState('')
+  const [routeDepartureTime, setRouteDepartureTime] = useState('08:00')
+  const [routeGroupType, setRouteGroupType] = useState('family')
+  const [routeStopFreq, setRouteStopFreq] = useState('moderate')
+  /** @type {import('../types/tourTypes').TourRoadRoute | null} */
+  const [roadRoute, setRoadRoute] = useState(null)
+  const [routeAiLoading, setRouteAiLoading] = useState(false)
+  const [routeAiError, setRouteAiError] = useState(null)
 
   const defaultCover = useMemo(() => heroHomeWebp, [])
 
@@ -145,6 +162,71 @@ export default function OrganizerTourEditorPage() {
       setAiLoading(false)
     }
   }, [aiPrompt, aiLoading, e.aiParseError])
+
+  const roadRouteLabels = useMemo(
+    () => ({
+      sectionTitle: e.roadPreviewTitle,
+      totalTravel: e.roadTotalTravel,
+      minutes: e.roadMinutes,
+      arrival: e.roadArrival,
+      departure: e.roadDepartureLabel,
+      legFromPrev: e.roadLegFromPrev,
+      type_food: e.roadTypeFood,
+      type_toilet: e.roadTypeToilet,
+      type_photo: e.roadTypePhoto,
+      type_rest: e.roadTypeRest,
+      type_waypoint: e.roadTypeWaypoint,
+    }),
+    [e]
+  )
+
+  const handleRouteAiGenerate = useCallback(async () => {
+    if (!hasAiRouteAccess || routeAiLoading) return
+    const from = routeFrom.trim()
+    const to = routeTo.trim()
+    if (!from || !to) {
+      setRouteAiError(e.roadErrPlaces)
+      return
+    }
+    setRouteAiLoading(true)
+    setRouteAiError(null)
+    try {
+      const content = await postChatMessages([
+        { role: 'system', content: ORGANIZER_ROAD_ROUTE_JSON_SYSTEM },
+        {
+          role: 'user',
+          content: buildUserPromptForRoadRoute({
+            fromPlace: from,
+            toPlace: to,
+            departureTime: routeDepartureTime.trim() || '08:00',
+            groupType: routeGroupType,
+            stopFrequency: routeStopFreq,
+          }),
+        },
+      ])
+      const json = extractJsonObject(content)
+      const normalized = normalizeTourRoadRoute(json)
+      if (!normalized) {
+        setRouteAiError(e.roadParseError)
+        return
+      }
+      setRoadRoute(normalized)
+    } catch (err) {
+      setRouteAiError(humanizeChatError(err instanceof Error ? err.message : String(err)))
+    } finally {
+      setRouteAiLoading(false)
+    }
+  }, [
+    hasAiRouteAccess,
+    routeAiLoading,
+    routeFrom,
+    routeTo,
+    routeDepartureTime,
+    routeGroupType,
+    routeStopFreq,
+    e.roadErrPlaces,
+    e.roadParseError,
+  ])
 
   const handleSave = useCallback(
     (ev) => {
@@ -205,10 +287,25 @@ export default function OrganizerTourEditorPage() {
         createdAt: now,
         updatedAt: now,
       }
+      if (roadRoute && roadRoute.stops?.length) {
+        tour.roadRoute = roadRoute
+      }
       publishTour(tour)
       navigate(`/tours/${slug}`)
     },
-    [form, user, publishTour, navigate, defaultCover, platformOrganizerId, e.errTitle, e.errPrice, e.errDuration, e.errOrganizer]
+    [
+      form,
+      user,
+      publishTour,
+      navigate,
+      defaultCover,
+      platformOrganizerId,
+      roadRoute,
+      e.errTitle,
+      e.errPrice,
+      e.errDuration,
+      e.errOrganizer,
+    ]
   )
 
   if (!isLoggedIn || user?.role !== 'organizer') {
@@ -421,6 +518,104 @@ export default function OrganizerTourEditorPage() {
               className="w-full rounded-xl border border-slate-600 bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-violet-500/50"
             />
           </div>
+
+          <div className="rounded-2xl border border-teal-500/20 bg-teal-950/15 p-5 sm:p-6">
+            <h3 className="font-display text-base font-semibold text-white">{e.roadBlockTitle}</h3>
+            <p className="mt-1 text-xs text-slate-500">{e.roadBlockLead}</p>
+            {!hasAiRouteAccess ? (
+              <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-950/20 p-4">
+                <p className="text-sm text-amber-100/90">{e.roadPaywall}</p>
+                <Link
+                  to="/organizer#organizer-ai-route"
+                  className="mt-3 inline-flex min-h-12 items-center justify-center rounded-xl bg-gradient-to-r from-teal-600 to-violet-600 px-5 text-sm font-semibold text-white"
+                >
+                  {e.roadPaywallCta}
+                </Link>
+              </div>
+            ) : (
+              <>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-400">{e.roadFrom}</label>
+                    <input
+                      type="text"
+                      value={routeFrom}
+                      onChange={(ev) => setRouteFrom(ev.target.value)}
+                      className="min-h-[48px] w-full rounded-xl border border-slate-600 bg-slate-900 px-3 text-slate-100 outline-none focus:border-teal-500/50"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-400">{e.roadTo}</label>
+                    <input
+                      type="text"
+                      value={routeTo}
+                      onChange={(ev) => setRouteTo(ev.target.value)}
+                      className="min-h-[48px] w-full rounded-xl border border-slate-600 bg-slate-900 px-3 text-slate-100 outline-none focus:border-teal-500/50"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-400">{e.roadDeparture}</label>
+                    <input
+                      type="time"
+                      value={routeDepartureTime}
+                      onChange={(ev) => setRouteDepartureTime(ev.target.value)}
+                      className="min-h-[48px] w-full rounded-xl border border-slate-600 bg-slate-900 px-3 text-slate-100 outline-none focus:border-teal-500/50"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-400">{e.roadGroupType}</label>
+                    <select
+                      value={routeGroupType}
+                      onChange={(ev) => setRouteGroupType(ev.target.value)}
+                      className="min-h-[48px] w-full rounded-xl border border-slate-600 bg-slate-900 px-3 text-slate-100 outline-none focus:border-teal-500/50"
+                    >
+                      <option value="family">{e.roadGroupFamily}</option>
+                      <option value="active">{e.roadGroupActive}</option>
+                      <option value="seniors">{e.roadGroupSeniors}</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-medium text-slate-400">{e.roadStopFreq}</label>
+                    <select
+                      value={routeStopFreq}
+                      onChange={(ev) => setRouteStopFreq(ev.target.value)}
+                      className="min-h-[48px] w-full rounded-xl border border-slate-600 bg-slate-900 px-3 text-slate-100 outline-none focus:border-teal-500/50"
+                    >
+                      <option value="rare">{e.roadFreqRare}</option>
+                      <option value="moderate">{e.roadFreqModerate}</option>
+                      <option value="often">{e.roadFreqOften}</option>
+                    </select>
+                  </div>
+                </div>
+                {routeAiError ? <p className="mt-3 text-sm text-amber-200/90">{routeAiError}</p> : null}
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                  <button
+                    type="button"
+                    disabled={routeAiLoading || !routeFrom.trim() || !routeTo.trim()}
+                    onClick={handleRouteAiGenerate}
+                    className="min-h-[52px] flex-1 rounded-xl bg-gradient-to-r from-teal-600 to-violet-600 px-6 text-sm font-semibold text-white disabled:opacity-50 sm:min-w-[14rem] sm:flex-none"
+                  >
+                    {routeAiLoading ? e.roadGenerating : e.roadGenerate}
+                  </button>
+                  {roadRoute?.stops?.length ? (
+                    <button
+                      type="button"
+                      onClick={() => setRoadRoute(null)}
+                      className="min-h-[48px] rounded-xl border border-white/20 px-5 text-sm font-medium text-slate-300 hover:bg-white/5"
+                    >
+                      {e.roadClear}
+                    </button>
+                  ) : null}
+                </div>
+                {roadRoute?.stops?.length ? (
+                  <div className="mt-6 rounded-xl border border-white/10 bg-slate-950/40 p-4">
+                    <TourRoadRouteSection route={roadRoute} labels={roadRouteLabels} />
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
+
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-400">{e.fTags}</label>
             <input

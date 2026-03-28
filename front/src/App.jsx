@@ -3,6 +3,8 @@ import { I18nProvider } from './context/I18nContext.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { CatalogToursProvider } from './context/CatalogToursContext.jsx'
 import { FavoritesProvider } from './context/FavoritesContext.jsx'
+import { TourReviewsProvider } from './context/TourReviewsContext.jsx'
+import { BookingChatsProvider } from './context/BookingChatsContext.jsx'
 import MainLayout from './layouts/MainLayout.jsx'
 import HomePage from './pages/HomePage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
@@ -17,6 +19,9 @@ import ContactsPage from './pages/ContactsPage.jsx'
 import LegalPage from './pages/LegalPage.jsx'
 import TourMatchPage from './pages/TourMatchPage.jsx'
 import FavoritesPage from './pages/FavoritesPage.jsx'
+import TravelerChatsPage from './pages/TravelerChatsPage.jsx'
+import BookingChatPage from './pages/BookingChatPage.jsx'
+import OrganizerMessagesPage from './pages/OrganizerMessagesPage.jsx'
 import { OrganizerOnly, TravelerOnly } from './components/routes/RoleRoutes.jsx'
 
 export default function App() {
@@ -26,6 +31,8 @@ export default function App() {
         <AuthProvider>
           <CatalogToursProvider>
             <FavoritesProvider>
+              <TourReviewsProvider>
+                <BookingChatsProvider>
               <Routes>
                 <Route element={<MainLayout />}>
                   <Route index element={<HomePage />} />
@@ -50,6 +57,22 @@ export default function App() {
                     }
                   />
                   <Route
+                    path="organizer/messages"
+                    element={
+                      <OrganizerOnly>
+                        <OrganizerMessagesPage />
+                      </OrganizerOnly>
+                    }
+                  />
+                  <Route
+                    path="organizer/messages/:threadId"
+                    element={
+                      <OrganizerOnly>
+                        <BookingChatPage mode="organizer" />
+                      </OrganizerOnly>
+                    }
+                  />
+                  <Route
                     path="match"
                     element={
                       <TravelerOnly>
@@ -65,6 +88,22 @@ export default function App() {
                       </TravelerOnly>
                     }
                   />
+                  <Route
+                    path="chats"
+                    element={
+                      <TravelerOnly>
+                        <TravelerChatsPage />
+                      </TravelerOnly>
+                    }
+                  />
+                  <Route
+                    path="chats/:threadId"
+                    element={
+                      <TravelerOnly>
+                        <BookingChatPage mode="traveler" />
+                      </TravelerOnly>
+                    }
+                  />
                   <Route path="help" element={<HelpPage />} />
                   <Route path="contacts" element={<ContactsPage />} />
                   <Route path="legal/:docId" element={<LegalPage />} />
@@ -72,6 +111,8 @@ export default function App() {
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+                </BookingChatsProvider>
+              </TourReviewsProvider>
             </FavoritesProvider>
           </CatalogToursProvider>
         </AuthProvider>

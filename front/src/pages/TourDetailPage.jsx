@@ -1,23 +1,45 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import DocumentTitle from '../components/layout/DocumentTitle.jsx'
 import { seoTourDetail } from '../content/seoCopy.js'
-import { resolveTourOrganizer } from '../data/toursSeed.js'
+import { getOrganizerContactForTour, resolveTourOrganizer } from '../data/toursSeed.js'
 import { useI18n } from '../context/I18nContext.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useFavorites } from '../context/FavoritesContext.jsx'
 import { useCatalogTours } from '../context/CatalogToursContext.jsx'
+import { useBookingChats } from '../context/BookingChatsContext.jsx'
 import StarRating from '../components/organizers/StarRating.jsx'
+import TourReviewsSection from '../components/tours/TourReviewsSection.jsx'
+import TourRoadRouteSection from '../components/tours/TourRoadRouteSection.jsx'
 
 export default function TourDetailPage() {
   const { slug } = useParams()
+  const navigate = useNavigate()
+  const { setAuthView } = useOutletContext() || {}
   const { t } = useI18n()
   const { isLoggedIn, user } = useAuth()
   const { toggle, has } = useFavorites()
   const { getTourBySlug } = useCatalogTours()
+  const { openThread } = useBookingChats()
   const tc = t.tourCard
   const td = t.tourDetailPage
+  const rr = t.tourRoadRoute
   const tour = slug ? getTourBySlug(slug) : null
   const org = tour ? resolveTourOrganizer(tour) : null
+  const orgContact = tour ? getOrganizerContactForTour(tour, org) : { organizerEmail: '', organizerId: '' }
+  const hasChatEmail = Boolean(orgContact.organizerEmail)
+  const isTraveler = isLoggedIn && user?.role === 'traveler'
+
+  function startBookingChat() {
+    if (!isTraveler || !tour || !hasChatEmail) return
+    const th = openThread(tour, { email: user.email, name: user.name }, orgContact, { kind: 'booking' })
+    if (th) navigate(`/chats/${th.id}`)
+  }
+
+  function startInquiryChat() {
+    if (!isTraveler || !tour || !hasChatEmail) return
+    const th = openThread(tour, { email: user.email, name: user.name }, orgContact, { kind: 'inquiry' })
+    if (th) navigate(`/chats/${th.id}`)
+  }
 
   if (!tour) {
     return (
@@ -39,21 +61,23 @@ export default function TourDetailPage() {
   return (
     <>
       <DocumentTitle title={seo.title} description={seo.description} />
-      <article className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+      <article
+        className={`mx-auto max-w-4xl px-4 pt-6 sm:px-6 sm:pt-10 md:py-14 ${user?.role === 'organizer' ? 'pb-10 sm:pb-14' : 'pb-28 sm:pb-14'}`}
+      >
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/40">
-          <div className="aspect-[21/9] max-h-[22rem] bg-slate-800">
+          <div className="aspect-[16/10] max-h-52 bg-slate-800 sm:aspect-[21/9] sm:max-h-[22rem]">
             {tour.coverImage ? (
               <img src={tour.coverImage} alt="" className="h-full w-full object-cover" />
             ) : null}
           </div>
-          <div className="p-6 sm:p-10">
+          <div className="p-5 sm:p-10">
             {tour.isHot ? (
               <span className="inline-block rounded-full bg-orange-500/90 px-3 py-1 text-xs font-bold uppercase text-white">
                 {td.hot}
               </span>
             ) : null}
-            <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-              <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">{tour.title}</h1>
+            <div className="mt-3 flex flex-wrap items-start justify-between gap-3 sm:mt-4">
+              <h1 className="font-display text-xl font-bold leading-tight text-white sm:text-3xl">{tour.title}</h1>
               {isLoggedIn && user?.role === 'traveler' ? (
                 <button
                   type="button"
@@ -64,7 +88,7 @@ export default function TourDetailPage() {
                 </button>
               ) : null}
             </div>
-            <p className="mt-4 text-lg font-semibold text-emerald-300/95">{priceLabel}</p>
+            <p className="mt-3 text-base font-bold text-emerald-300/95 sm:mt-4 sm:text-lg sm:font-semibold">{priceLabel}</p>
             <p className="mt-2 text-sm text-slate-400">
               {tour.durationDays} {td.days} · {tour.regions.join(', ')}
               {tour.departureFrom ? ` · ${td.from} ${tour.departureFrom}` : ''}
@@ -72,7 +96,7 @@ export default function TourDetailPage() {
             <p className="mt-6 text-sm leading-relaxed text-slate-300">{tour.shortDescription}</p>
 
             <h2 className="mt-10 font-display text-lg font-semibold text-white">{td.itinerary}</h2>
-            <ol className="mt-4 space-y-4">
+            <ol className="mt-4 space-y-3 sm:space-y-4">
               {tour.itinerary.map((d) => (
                 <li key={d.day} className="rounded-xl border border-white/10 bg-slate-950/50 p-4">
                   <p className="text-sm font-semibold text-violet-200">
@@ -82,6 +106,10 @@ export default function TourDetailPage() {
                 </li>
               ))}
             </ol>
+
+            {tour.roadRoute?.stops?.length ? (
+              <TourRoadRouteSection route={tour.roadRoute} labels={rr} />
+            ) : null}
 
             <h2 className="mt-10 font-display text-lg font-semibold text-white">{td.nutrition}</h2>
             <p className="mt-2 text-sm text-slate-400">{tour.nutritionNote || tour.nutrition}</p>
@@ -152,26 +180,100 @@ export default function TourDetailPage() {
               </div>
             ) : null}
 
-            <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 hidden flex-col gap-3 sm:mt-10 sm:flex sm:flex-row sm:flex-wrap">
+              {isTraveler && hasChatEmail ? (
+                <>
+                  <button type="button" onClick={startBookingChat} className="wa-btn-primary min-h-[52px] flex-1 sm:min-w-[11rem]">
+                    {td.bookWithChat}
+                  </button>
+                  <button type="button" onClick={startInquiryChat} className="wa-btn-secondary min-h-[52px] flex-1 sm:min-w-[11rem]">
+                    {td.messageOrganizer}
+                  </button>
+                </>
+              ) : null}
+              {!isLoggedIn ? (
+                <button
+                  type="button"
+                  onClick={() => setAuthView?.('login')}
+                  className="wa-btn-primary min-h-[52px] flex-1 sm:min-w-[11rem]"
+                >
+                  {td.loginToBookChat}
+                </button>
+              ) : null}
+              {isLoggedIn && user?.role === 'organizer' ? (
+                <p className="w-full text-sm text-slate-500">{td.organizerViewHint}</p>
+              ) : null}
               <a
-                href={`mailto:${org?.email || 'hello@wanderai.local'}?subject=${encodeURIComponent(`Бронь: ${tour.title}`)}`}
-                className="inline-flex min-h-[52px] flex-1 items-center justify-center rounded-2xl bg-gradient-to-r from-violet-600 to-emerald-600 px-6 text-sm font-semibold text-white transition hover:from-violet-500 hover:to-emerald-500"
+                href={`mailto:${orgContact.organizerEmail || org?.email || 'hello@wanderai.local'}?subject=${encodeURIComponent(`Бронь: ${tour.title}`)}`}
+                className="wa-btn-ghost inline-flex min-h-[52px] flex-1 items-center justify-center sm:min-w-[8rem]"
               >
-                {td.book}
+                {td.bookEmail}
               </a>
               {org?.phone ? (
                 <a
                   href={`tel:${String(org.phone).replace(/[^\d+]/g, '')}`}
-                  className="inline-flex min-h-[52px] flex-1 items-center justify-center rounded-2xl border border-white/20 px-6 text-sm font-semibold text-slate-200 transition hover:bg-white/5"
+                  className="inline-flex min-h-[52px] flex-1 items-center justify-center rounded-xl border border-white/20 px-6 text-sm font-semibold text-slate-200 transition hover:bg-white/5 sm:min-w-[8rem]"
                 >
                   {td.contactOrg}
                 </a>
               ) : null}
             </div>
+            {!hasChatEmail ? (
+              <p className="mt-3 text-xs text-amber-200/80">{td.noOrganizerEmail}</p>
+            ) : null}
             <p className="mt-4 text-xs text-slate-600">{td.disclaimer}</p>
+
+            {isLoggedIn && user?.role === 'organizer' ? (
+              <p className="mt-6 text-sm text-slate-500 sm:hidden">{td.organizerViewHint}</p>
+            ) : null}
+
+            <TourReviewsSection tourSlug={tour.slug} />
           </div>
         </div>
       </article>
+
+      {user?.role !== 'organizer' ? (
+      <div
+        className="fixed bottom-0 left-0 right-0 z-50 border-t border-white/10 bg-wa-base/95 px-3 py-3 backdrop-blur-xl sm:hidden"
+        style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
+      >
+        <div className="mx-auto flex max-w-4xl flex-col gap-2">
+          {isTraveler && hasChatEmail ? (
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={startBookingChat} className="wa-btn-primary min-h-[52px] w-full text-sm">
+                {td.bookWithChat}
+              </button>
+              <button type="button" onClick={startInquiryChat} className="wa-btn-secondary min-h-[52px] w-full text-sm">
+                {td.messageOrganizer}
+              </button>
+            </div>
+          ) : null}
+          {!isLoggedIn ? (
+            <button type="button" onClick={() => setAuthView?.('login')} className="wa-btn-primary min-h-[52px] w-full text-sm">
+              {td.loginToBookChat}
+            </button>
+          ) : null}
+          <div className="grid grid-cols-2 gap-2">
+            <a
+              href={`mailto:${orgContact.organizerEmail || org?.email || 'hello@wanderai.local'}?subject=${encodeURIComponent(`Бронь: ${tour.title}`)}`}
+              className="wa-btn-ghost inline-flex min-h-[48px] items-center justify-center text-center text-xs font-semibold"
+            >
+              {td.bookEmail}
+            </a>
+            {org?.phone ? (
+              <a
+                href={`tel:${String(org.phone).replace(/[^\d+]/g, '')}`}
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-white/20 text-xs font-semibold text-slate-200"
+              >
+                {td.contactOrg}
+              </a>
+            ) : (
+              <span className="min-h-[48px]" aria-hidden />
+            )}
+          </div>
+        </div>
+      </div>
+      ) : null}
     </>
   )
 }
