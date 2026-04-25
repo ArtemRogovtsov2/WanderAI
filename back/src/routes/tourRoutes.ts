@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma.js'
 import { requireAuth, type AuthedRequest } from '../middleware/authMiddleware.js'
+import { tourPayloadHasContactLeak } from '../utils/platformContactHints.js'
 
 const router = Router()
 
@@ -44,6 +45,10 @@ router.put('/:slug', requireAuth, async (req: AuthedRequest, res) => {
   const existing = await prisma.publishedTour.findUnique({ where: { slug } })
   if (existing && existing.ownerId !== ownerId) {
     res.status(403).json({ error: 'forbidden' })
+    return
+  }
+  if (tourPayloadHasContactLeak(tour)) {
+    res.status(400).json({ error: 'contact_leak' })
     return
   }
   const at = new Date().toISOString()

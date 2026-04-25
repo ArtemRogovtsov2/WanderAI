@@ -2,10 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useAuth } from './AuthContext.jsx'
 import { SEED_TOURS } from '../data/toursSeed.js'
 import { getPublicTours, putTour, deleteTour } from '../api/wanderaiClient.js'
+import { isUserPublishedTourExpired } from '../utils/tourCatalogRules'
 
 const STORAGE_KEY = 'wanderai_published_tours_v1'
+const PRUNE_MS = 60 * 60 * 1000
 
-function loadPublished() {
+function loadRawPublished() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
@@ -16,11 +18,27 @@ function loadPublished() {
   }
 }
 
+/**
+ * @param {import('../types/tourTypes').TourItem} t
+ */
+function isTour(t) {
+  return t && typeof t === 'object' && t.slug
+}
+
+/**
+ * @returns {import('../types/tourTypes').TourItem[]}
+ */
+function loadPublishedWithoutExpired() {
+  return loadRawPublished()
+    .map((t) => (isTour(t) ? t : null))
+    .filter((t) => t && !isUserPublishedTourExpired(/** @type {import('../types/tourTypes').TourItem} */ (t)))
+}
+
 const CatalogToursContext = createContext(null)
 
 export function CatalogToursProvider({ children }) {
   const { user, useWanderBackend: wb } = useAuth()
-  const [published, setPublished] = useState(() => (wb ? [] : loadPublished()))
+  const [published, setPublished] = useState(() => (wb ? [] : loadPublishedWithoutExpired()))
 
   useEffect(() => {
     if (wb) return
@@ -31,6 +49,52 @@ export function CatalogToursProvider({ children }) {
     }
   }, [published, wb])
 
+  const prunePublished = useCallback(() => {
+    setPublished((prev) => {
+      const expired = prev.filter((t) =>
+        isUserPublishedTourExpired(/** @type {import('../types/tourTypes').TourItem} */ (t))
+      )
+      if (expired.length === 0) return prev
+      if (wb && user?.email) {
+        for (const t of expired) {
+          if (t.organizerOwnerEmail === user.email) {
+            void deleteTour(t.slug).catch(() => {})
+          }
+        }
+      }
+      return prev.filter(
+        (t) => !isUserPublishedTourExpired(/** @type {import('../types/tourTypes').TourItem} */ (t))
+      )
+    })
+  }, [wb, user?.email])
+
+  useEffect(() => {
+    if (wb) return
+    const raw = loadRawPublished()
+    if (!raw.length) return
+    const pruned = loadPublishedWithoutExpired()
+    if (pruned.length !== raw.length) {
+      setPublished(pruned)
+    }
+  }, [wb])
+
+  useEffect(() => {
+    prunePublished()
+  }, [prunePublished, wb, user?.email])
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      prunePublished()
+    }, PRUNE_MS)
+    return () => clearInterval(id)
+  }, [prunePublished])
+
+  useEffect(() => {
+    const onFocus = () => prunePublished()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [prunePublished])
+
   useEffect(() => {
     if (!wb) return
     let c = false
@@ -38,10 +102,14 @@ export function CatalogToursProvider({ children }) {
       try {
         const { tours } = await getPublicTours()
         if (c) return
+        const list = (tours || [])
+          .map((t) => (typeof t === 'object' && t ? t : null))
+          .filter(Boolean)
+        // Только не показываем истёкшие; чужие туры на сервере тут не удаляем
         setPublished(
-          (tours || [])
-            .map((t) => (typeof t === 'object' && t ? t : null))
-            .filter(Boolean)
+          list.filter(
+            (t) => !isUserPublishedTourExpired(/** @type {import('../types/tourTypes').TourItem} */ (t))
+          )
         )
       } catch {
         if (!c) setPublished([])
@@ -52,10 +120,20 @@ export function CatalogToursProvider({ children }) {
     }
   }, [wb, user?.email])
 
-  const allTours = useMemo(() => [...SEED_TOURS, ...published], [published])
+  const allTours = useMemo(() => {
+    const vis = published.filter(
+      (t) => !isUserPublishedTourExpired(/** @type {import('../types/tourTypes').TourItem} */ (t))
+    )
+    return [...SEED_TOURS, ...vis]
+  }, [published])
 
   const myPublishedTours = useMemo(
-    () => published.filter((t) => t.organizerOwnerEmail === user?.email),
+    () =>
+      published.filter(
+        (t) =>
+          t.organizerOwnerEmail === user?.email &&
+          !isUserPublishedTourExpired(/** @type {import('../types/tourTypes').TourItem} */ (t))
+      ),
     [published, user?.email]
   )
 
@@ -73,7 +151,6 @@ export function CatalogToursProvider({ children }) {
               })
             }
           } catch {
-            /* keep local until retry */
             setPublished((prev) => {
               const rest = prev.filter((x) => x.slug !== tour.slug)
               return [...rest, tour]
@@ -122,14 +199,23 @@ export function CatalogToursProvider({ children }) {
           const cur = prev.find((t) => t.slug === slug && t.organizerOwnerEmail === user.email)
           if (!cur) return prev
           const next = { ...cur, ...partial, updatedAt: at }
+          if (isUserPublishedTourExpired(next) && user.email) {
+            void deleteTour(slug).catch(() => {})
+            return prev.filter((t) => t.slug !== slug)
+          }
           void putTour(/** @type {Record<string, unknown>} */ (next)).catch(() => {})
           return prev.map((t) => (t.slug === slug && t.organizerOwnerEmail === user.email ? next : t))
         })
         return
       }
-      setPublished((prev) =>
-        prev.map((t) => (t.slug === slug && t.organizerOwnerEmail === user.email ? { ...t, ...partial, updatedAt: at } : t))
-      )
+      setPublished((prev) => {
+        const mapped = prev.map((t) =>
+          t.slug === slug && t.organizerOwnerEmail === user.email ? { ...t, ...partial, updatedAt: at } : t
+        )
+        return mapped.filter(
+          (t) => !isUserPublishedTourExpired(/** @type {import('../types/tourTypes').TourItem} */ (t))
+        )
+      })
     },
     [user?.email, wb]
   )

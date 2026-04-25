@@ -88,7 +88,7 @@ export default function PlannerNav({ onOpenAuth }) {
   const showMobileBack = location.pathname !== '/' && location.pathname !== ''
 
   return (
-    <header className="sticky top-0 z-[100] border-b border-white/10 bg-wa-base/95 pt-[max(0.35rem,env(safe-area-inset-top,0px))] backdrop-blur-xl">
+    <header className="sticky top-0 z-[100] border-b border-white/[0.08] bg-slate-950/80 pt-[max(0.35rem,env(safe-area-inset-top,0px))] shadow-[0_8px_32px_-12px_rgba(0,0,0,0.5)] backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center gap-1.5 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
         {showMobileBack ? (
           <button

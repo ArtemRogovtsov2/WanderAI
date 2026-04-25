@@ -10,6 +10,7 @@ export type WanderEventName =
   | 'wander_organizer_plan'
   | 'wander_tour_promote'
   | 'wander_page_view'
+  | 'wander_chat_contact_hint'
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions

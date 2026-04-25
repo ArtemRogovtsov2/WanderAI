@@ -4,6 +4,8 @@ import DocumentTitle from '../components/layout/DocumentTitle.jsx'
 import { useI18n } from '../context/I18nContext.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useBookingChats } from '../context/BookingChatsContext.jsx'
+import { getContactLeakFlags } from '../utils/platformContactHints'
+import { trackWanderEvent } from '../utils/analytics'
 
 /**
  * @param {{ mode: 'traveler' | 'organizer' }} props
@@ -37,12 +39,23 @@ export default function BookingChatPage({ mode }) {
   const send = useCallback(() => {
     const text = draft.trim()
     if (!text || !thread || !user || sending) return
+    const flags = getContactLeakFlags(text)
+    if (flags.hasPhone || flags.hasMessengerOrEmail) {
+      const ok = window.confirm(bc.contactLeakConfirm)
+      void trackWanderEvent('wander_chat_contact_hint', {
+        mode,
+        hasPhone: flags.hasPhone,
+        hasMessengerOrEmail: flags.hasMessengerOrEmail,
+        proceed: ok,
+      })
+      if (!ok) return
+    }
     setSending(true)
     const from = mode === 'traveler' ? 'traveler' : 'organizer'
     appendMessage(thread.id, from, text)
     setDraft('')
     window.setTimeout(() => setSending(false), 180)
-  }, [draft, thread, user, sending, mode, appendMessage])
+  }, [draft, thread, user, sending, mode, appendMessage, bc.contactLeakConfirm])
 
   const numLocale = lang === 'en' ? 'en-GB' : 'ru-RU'
 
@@ -233,6 +246,7 @@ export default function BookingChatPage({ mode }) {
           className="sticky bottom-0 z-10 mt-3 border-t border-white/10 bg-wa-base/95 pt-3 backdrop-blur-md sm:mt-4 sm:pt-4"
           style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0px))' }}
         >
+          <p className="mb-2 text-[10px] leading-relaxed text-slate-500">{bc.chatCommissionHint}</p>
           <div className="flex gap-2">
             <textarea
               value={draft}

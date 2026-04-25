@@ -21,6 +21,15 @@
 }
 
 @layer components {
+  /** Мягкие блики на фоне — единый визуальный слой приложения */
+  .wa-theme-canvas {
+    @apply relative isolate min-h-dvh bg-wa-base;
+    background-image:
+      radial-gradient(ellipse 130% 90% at 50% -25%, rgba(99, 102, 241, 0.16), transparent 55%),
+      radial-gradient(ellipse 90% 60% at 100% 0%, rgba(45, 212, 191, 0.07), transparent 50%),
+      radial-gradient(ellipse 70% 50% at 0% 30%, rgba(15, 23, 42, 0.9), transparent 55%);
+  }
+
   .wa-page {
     @apply mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16;
   }
@@ -55,7 +64,7 @@
     @apply space-y-5 rounded-2xl border border-white/10 bg-wa-card/70 p-6 sm:p-8;
   }
   .wa-card-tour {
-    @apply flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-wa-card/60 shadow-md transition hover:border-teal-500/25 hover:shadow-lg hover:shadow-teal-950/10 sm:min-h-[26rem];
+    @apply flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-slate-900/50 to-slate-950/75 shadow-md shadow-black/30 ring-1 ring-white/[0.04] transition hover:border-teal-500/30 hover:shadow-xl hover:shadow-teal-950/20 sm:min-h-[26rem];
   }
   .wa-nav-link {
     @apply inline-flex shrink-0 items-center rounded-lg px-3 py-2.5 text-sm font-medium whitespace-nowrap transition;
@@ -317,6 +326,11 @@ html {
   text-size-adjust: 100%;
 }
 
+::selection {
+  background: rgba(45, 212, 191, 0.25);
+  color: inherit;
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
@@ -325,6 +339,9 @@ body {
   overflow-x: clip;
   word-break: normal;
   overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 .font-display {

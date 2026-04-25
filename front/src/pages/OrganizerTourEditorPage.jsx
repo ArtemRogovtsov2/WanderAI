@@ -22,6 +22,9 @@ import TourRoadRouteSection from '../components/tours/TourRoadRouteSection.jsx'
 import RoadRouteEditorMap from '../components/organizers/RoadRouteEditorMap.jsx'
 import heroHomeWebp from '@assets/hero-home.webp'
 import { SEED_ORGANIZERS } from '../data/toursSeed.js'
+import { hasStackingDuplicateAmong } from '../utils/tourCatalogRules'
+import { digitsOnly } from '../utils/numericInput'
+import { hasContactLeak } from '../utils/platformContactHints'
 
 function slugifyTitle(title) {
   return String(title || '')
@@ -63,6 +66,20 @@ function parseList(s) {
     .filter(Boolean)
 }
 
+function collectTourTextForLeakCheck(form) {
+  return [
+    form.shortDescription,
+    form.startDatesNote,
+    form.nutritionNote,
+    form.tags,
+    form.itineraryText,
+    form.includedServices,
+    form.regions,
+  ]
+    .map((s) => String(s || ''))
+    .join('\n')
+}
+
 function aiJsonToForm(obj) {
   const it = Array.isArray(obj.itinerary)
     ? obj.itinerary.map((x, i) => ({
@@ -75,7 +92,7 @@ function aiJsonToForm(obj) {
     title: String(obj.title || ''),
     shortDescription: String(obj.shortDescription || ''),
     itineraryText: itineraryToText(it),
-    priceFrom: String(obj.priceFrom != null ? obj.priceFrom : ''),
+    priceFrom: digitsOnly(obj.priceFrom != null ? obj.priceFrom : ''),
     priceModel: obj.priceModel === 'per_group' ? 'per_group' : 'per_person',
     durationDays: String(obj.durationDays != null ? obj.durationDays : ''),
     nutrition: String(obj.nutrition || 'included_breakfast'),
@@ -121,7 +138,7 @@ export default function OrganizerTourEditorPage() {
   const e = t.organizerTourEditor
   const { isLoggedIn, user } = useAuth()
   const hasAiRouteAccess = user?.role === 'organizer' && user?.organizerAiRoutePaid === true
-  const { publishTour } = useCatalogTours()
+  const { publishTour, myPublishedTours } = useCatalogTours()
   const navigate = useNavigate()
   const [platformOrganizerId, setPlatformOrganizerId] = useState(SEED_ORGANIZERS[0]?.id ?? '')
   const [form, setForm] = useState(emptyForm)
@@ -277,11 +294,15 @@ export default function OrganizerTourEditorPage() {
         setSaveError(e.errOrganizer)
         return
       }
+      if (hasContactLeak(collectTourTextForLeakCheck(form))) {
+        setSaveError(e.errContactLeak)
+        return
+      }
       const slug = `${slugifyTitle(title) || 'tour'}-${Date.now()}`
       const cover = form.coverImage.trim() || defaultCover
       const galleryUrls = parseList(form.gallery)
       const itinerary = parseItineraryText(form.itineraryText)
-      const now = new Date().toISOString().slice(0, 10)
+      const nowIso = new Date().toISOString()
       const gMin = form.groupSizeMin.trim() ? Number(form.groupSizeMin) : undefined
       const gMax = form.groupSizeMax.trim() ? Number(form.groupSizeMax) : undefined
 
@@ -310,11 +331,15 @@ export default function OrganizerTourEditorPage() {
         tags: parseList(form.tags),
         isHot: form.isHot,
         regions: parseList(form.regions).length ? parseList(form.regions) : ['Кыргызстан'],
-        createdAt: now,
-        updatedAt: now,
+        createdAt: nowIso,
+        updatedAt: nowIso,
       }
       if (roadRoute && roadRoute.stops?.length) {
         tour.roadRoute = roadRoute
+      }
+      if (user?.email && hasStackingDuplicateAmong(tour, myPublishedTours, user.email)) {
+        setSaveError(e.errDuplicateTour)
+        return
       }
       publishTour(tour)
       navigate(`/tours/${slug}`)
@@ -331,6 +356,9 @@ export default function OrganizerTourEditorPage() {
       e.errPrice,
       e.errDuration,
       e.errOrganizer,
+      e.errDuplicateTour,
+      e.errContactLeak,
+      myPublishedTours,
     ]
   )
 
@@ -411,10 +439,11 @@ export default function OrganizerTourEditorPage() {
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-400">{e.fPrice}</label>
               <input
-                type="number"
-                min={0}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
                 value={form.priceFrom}
-                onChange={(ev) => update({ priceFrom: ev.target.value })}
+                onChange={(ev) => update({ priceFrom: digitsOnly(ev.target.value) })}
                 className="min-h-[44px] w-full rounded-xl border border-slate-600 bg-slate-900 px-3 text-slate-100 outline-none focus:border-violet-500/50"
               />
             </div>

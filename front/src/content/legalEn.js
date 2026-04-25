@@ -131,8 +131,8 @@ export const LEGAL_SECTIONS = {
     {
       h: '3. Platform commission',
       body: p([
-        'For tours listed on WanderAI a commission may apply, typically 5–10% and/or 500–1000 KGS for short trips (e.g. up to 3 days) — final rates in the organizer agreement and dashboard.',
-        'Commission may be on publish, booking, or when the client pays — as stated in the pricing you choose.',
+        'Commission and any subscription depend on the organizer plan you select (indicative: Start — about 12% on sales with no monthly fee; Pro — about 7% plus subscription; Business — negotiated for high volume). Exact figures, currency, and when fees apply (publish, booking, client payment) are set out in the public offer and/or organizer agreement and in the dashboard.',
+        'Minimum fees or flat amounts for short trips may also be stated in the offer. Your chosen plan does not change fees until updated agreement or site notice.',
       ]),
     },
     {

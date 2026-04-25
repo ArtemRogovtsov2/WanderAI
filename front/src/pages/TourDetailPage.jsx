@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import DocumentTitle from '../components/layout/DocumentTitle.jsx'
 import { seoTourDetail } from '../content/seoCopy.js'
@@ -12,6 +12,63 @@ import StarRating from '../components/organizers/StarRating.jsx'
 import TourReviewsSection from '../components/tours/TourReviewsSection.jsx'
 import TourRoadRouteSection from '../components/tours/TourRoadRouteSection.jsx'
 import { trackWanderEvent } from '../utils/analytics'
+import { digitsOnly } from '../utils/numericInput'
+
+/** Локальные поля заявки; `key` по slug сбрасывает state при смене карточки. */
+function TravelerBookingAmounts({ priceFrom, td, onValuesChange }) {
+  const [amount, setAmount] = useState(() => digitsOnly(String(priceFrom ?? '')))
+  const [people, setPeople] = useState('')
+
+  useEffect(() => {
+    onValuesChange({ amount, people })
+  }, [amount, people, onValuesChange])
+
+  return (
+    <div className="mt-8 rounded-2xl border border-teal-500/20 bg-slate-950/50 p-4 sm:p-5">
+      <h3 className="text-sm font-semibold text-white">{td.bookingMetaTitle}</h3>
+      <p className="mt-1.5 text-xs text-slate-500">{td.bookingMetaHint}</p>
+      <p className="mt-2 text-xs text-slate-400">{td.bookingPlatformHint}</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="wa-label" htmlFor="wa-bk-amount">
+            {td.bookingMetaAmount}
+          </label>
+          <input
+            id="wa-bk-amount"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            value={amount}
+            onChange={(e) => setAmount(digitsOnly(e.target.value))}
+            placeholder={String(priceFrom)}
+            className="wa-input"
+          />
+        </div>
+        <div>
+          <label className="wa-label" htmlFor="wa-bk-people">
+            {td.bookingMetaPeople}
+          </label>
+          <input
+            id="wa-bk-people"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            value={people}
+            onChange={(e) => setPeople(digitsOnly(e.target.value))}
+            placeholder="2"
+            className="wa-input"
+          />
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-slate-500">
+        {td.fintechMvp}{' '}
+        <Link to="/safe-deal" className="text-violet-300 hover:underline">
+          {td.safeDealLink}
+        </Link>
+      </p>
+    </div>
+  )
+}
 
 export default function TourDetailPage() {
   const { slug } = useParams()
@@ -30,11 +87,14 @@ export default function TourDetailPage() {
   const orgContact = tour ? getOrganizerContactForTour(tour, org) : { organizerEmail: '', organizerId: '' }
   const hasChatEmail = Boolean(orgContact.organizerEmail)
   const isTraveler = isLoggedIn && user?.role === 'traveler'
-  const [bookingAmount, setBookingAmount] = useState('')
-  const [bookingPeople, setBookingPeople] = useState('')
+  const bookingFieldsRef = useRef({ amount: '', people: '' })
+  const handleBookingFieldsChange = useCallback((v) => {
+    bookingFieldsRef.current = v
+  }, [])
 
   async function startBookingChat() {
     if (!isTraveler || !tour || !hasChatEmail) return
+    const { amount: bookingAmount, people: bookingPeople } = bookingFieldsRef.current
     const amt = String(bookingAmount).trim() ? Math.max(0, Number(bookingAmount)) : undefined
     const people = String(bookingPeople).trim() ? Math.max(1, Math.floor(Number(bookingPeople))) : undefined
     trackWanderEvent('wander_booking_intent', { tourSlug: tour.slug, quotedAmountKgs: amt, travelersCount: people })
@@ -77,11 +137,15 @@ export default function TourDetailPage() {
       <article
         className={`mx-auto max-w-4xl px-4 pt-6 sm:px-6 sm:pt-10 md:py-14 ${user?.role === 'organizer' ? 'pb-10 sm:pb-14' : 'pb-28 sm:pb-14'}`}
       >
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/40">
-          <div className="aspect-[16/10] max-h-52 bg-slate-800 sm:aspect-[21/9] sm:max-h-[22rem]">
+        <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-gradient-to-b from-slate-900/65 to-slate-950/90 shadow-[0_28px_80px_-32px_rgba(0,0,0,0.55)] ring-1 ring-white/[0.04]">
+          <div className="relative aspect-[16/10] max-h-52 bg-slate-800 sm:aspect-[21/9] sm:max-h-[22rem]">
             {tour.coverImage ? (
               <img src={tour.coverImage} alt="" className="h-full w-full object-cover" />
             ) : null}
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-slate-950/80 to-transparent"
+              aria-hidden
+            />
           </div>
           <div className="p-5 sm:p-10">
             <div className="flex flex-wrap gap-2">
@@ -118,7 +182,7 @@ export default function TourDetailPage() {
             <h2 className="mt-10 font-display text-lg font-semibold text-white">{td.itinerary}</h2>
             <ol className="mt-4 space-y-3 sm:space-y-4">
               {tour.itinerary.map((d) => (
-                <li key={d.day} className="rounded-xl border border-white/10 bg-slate-950/50 p-4">
+                <li key={d.day} className="rounded-xl border border-white/[0.08] bg-slate-950/55 p-4 shadow-inner shadow-black/20">
                   <p className="text-sm font-semibold text-violet-200">
                     {td.day} {d.day}: {d.title}
                   </p>
@@ -166,46 +230,12 @@ export default function TourDetailPage() {
             </p>
 
             {isTraveler && hasChatEmail ? (
-              <div className="mt-8 rounded-2xl border border-teal-500/20 bg-slate-950/50 p-4 sm:p-5">
-                <h3 className="text-sm font-semibold text-white">{td.bookingMetaTitle}</h3>
-                <p className="mt-1.5 text-xs text-slate-500">{td.bookingMetaHint}</p>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="wa-label" htmlFor="wa-bk-amount">
-                      {td.bookingMetaAmount}
-                    </label>
-                    <input
-                      id="wa-bk-amount"
-                      type="number"
-                      min={0}
-                      value={bookingAmount}
-                      onChange={(e) => setBookingAmount(e.target.value)}
-                      placeholder={String(tour.priceFrom)}
-                      className="wa-input"
-                    />
-                  </div>
-                  <div>
-                    <label className="wa-label" htmlFor="wa-bk-people">
-                      {td.bookingMetaPeople}
-                    </label>
-                    <input
-                      id="wa-bk-people"
-                      type="number"
-                      min={1}
-                      value={bookingPeople}
-                      onChange={(e) => setBookingPeople(e.target.value)}
-                      placeholder="2"
-                      className="wa-input"
-                    />
-                  </div>
-                </div>
-                <p className="mt-3 text-xs text-slate-500">
-                  {td.fintechMvp}{' '}
-                  <Link to="/safe-deal" className="text-violet-300 hover:underline">
-                    {td.safeDealLink}
-                  </Link>
-                </p>
-              </div>
+              <TravelerBookingAmounts
+                key={tour.slug}
+                priceFrom={tour.priceFrom}
+                td={td}
+                onValuesChange={handleBookingFieldsChange}
+              />
             ) : null}
 
             {org ? (
@@ -263,31 +293,9 @@ export default function TourDetailPage() {
                   {td.loginToBookChat}
                 </button>
               ) : null}
-              {isLoggedIn && user?.role === 'organizer' ? (
-                <p className="w-full text-sm text-slate-500">{td.organizerViewHint}</p>
-              ) : null}
-              <a
-                href={`mailto:${orgContact.organizerEmail || org?.email || 'hello@wanderai.local'}?subject=${encodeURIComponent(`Бронь: ${tour.title}`)}`}
-                className="wa-btn-ghost inline-flex min-h-[52px] flex-1 items-center justify-center sm:min-w-[8rem]"
-              >
-                {td.bookEmail}
-              </a>
-              {org?.phone ? (
-                <a
-                  href={`tel:${String(org.phone).replace(/[^\d+]/g, '')}`}
-                  className="inline-flex min-h-[52px] flex-1 items-center justify-center rounded-xl border border-white/20 px-6 text-sm font-semibold text-slate-200 transition hover:bg-white/5 sm:min-w-[8rem]"
-                >
-                  {td.contactOrg}
-                </a>
-              ) : null}
             </div>
             {!hasChatEmail ? (
               <p className="mt-3 text-xs text-amber-200/80">{td.noOrganizerEmail}</p>
-            ) : null}
-            <p className="mt-4 text-xs text-slate-600">{td.disclaimer}</p>
-
-            {isLoggedIn && user?.role === 'organizer' ? (
-              <p className="mt-6 text-sm text-slate-500 sm:hidden">{td.organizerViewHint}</p>
             ) : null}
 
             <TourReviewsSection tourSlug={tour.slug} />
@@ -297,7 +305,7 @@ export default function TourDetailPage() {
 
       {user?.role !== 'organizer' ? (
       <div
-        className="fixed bottom-0 left-0 right-0 z-50 border-t border-white/10 bg-wa-base/95 px-3 py-3 backdrop-blur-xl sm:hidden"
+        className="fixed bottom-0 left-0 right-0 z-50 border-t border-white/[0.08] bg-slate-950/90 px-3 py-3 shadow-[0_-12px_40px_-16px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:hidden"
         style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
       >
         <div className="mx-auto flex max-w-4xl flex-col gap-2">
@@ -316,24 +324,6 @@ export default function TourDetailPage() {
               {td.loginToBookChat}
             </button>
           ) : null}
-          <div className="grid grid-cols-2 gap-2">
-            <a
-              href={`mailto:${orgContact.organizerEmail || org?.email || 'hello@wanderai.local'}?subject=${encodeURIComponent(`Бронь: ${tour.title}`)}`}
-              className="wa-btn-ghost inline-flex min-h-[48px] items-center justify-center text-center text-xs font-semibold"
-            >
-              {td.bookEmail}
-            </a>
-            {org?.phone ? (
-              <a
-                href={`tel:${String(org.phone).replace(/[^\d+]/g, '')}`}
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-white/20 text-xs font-semibold text-slate-200"
-              >
-                {td.contactOrg}
-              </a>
-            ) : (
-              <span className="min-h-[48px]" aria-hidden />
-            )}
-          </div>
         </div>
       </div>
       ) : null}

@@ -40,7 +40,7 @@ export default function MainLayout() {
   }, [])
 
   return (
-    <div className="flex min-h-dvh flex-col bg-wa-base text-slate-100">
+    <div className="wa-theme-canvas flex min-h-dvh flex-col text-slate-100">
       <PlannerNav onOpenAuth={setAuthView} />
       <main className="flex min-h-0 min-w-0 flex-1 flex-col pb-[env(safe-area-inset-bottom,0px)]">
         <Outlet context={{ setAuthView }} />

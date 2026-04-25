@@ -1,20 +1,28 @@
 const KEY = 'wanderai_organizer_plan_v1'
 
-export type OrganizerPlanId = 'free' | 'pro'
+export type OrganizerPlanId = 'start' | 'pro' | 'business'
+
+function normalizePlan(raw: unknown): OrganizerPlanId {
+  if (raw === 'business') return 'business'
+  if (raw === 'pro') return 'pro'
+  /** Легаси: `free` в localStorage → Старт */
+  if (raw === 'free' || raw === 'start') return 'start'
+  return 'start'
+}
 
 export function getOrganizerPlan(email: string | undefined): OrganizerPlanId {
-  if (!email?.trim()) return 'free'
+  if (!email?.trim()) return 'start'
   try {
     const raw = localStorage.getItem(KEY)
-    if (!raw) return 'free'
+    if (!raw) return 'start'
     const a = JSON.parse(raw)
-    if (!a || typeof a !== 'object') return 'free'
+    if (!a || typeof a !== 'object') return 'start'
     const e = String(/** @type {Record<string, unknown>} */ (a).email || '').toLowerCase()
-    if (e !== email.trim().toLowerCase()) return 'free'
+    if (e !== email.trim().toLowerCase()) return 'start'
     const p = /** @type {Record<string, unknown>} */ (a).plan
-    return p === 'pro' ? 'pro' : 'free'
+    return normalizePlan(p)
   } catch {
-    return 'free'
+    return 'start'
   }
 }
 
@@ -26,7 +34,8 @@ export function setOrganizerPlan(email: string, plan: OrganizerPlanId) {
   }
 }
 
-/** Интерактивная карта КР — в бизнес-плане входит в тариф Pro. */
+/** Интерактивная карта КР — тарифы Профи и Бизнес. */
 export function canUseOrganizerKgMap(email: string | undefined): boolean {
-  return getOrganizerPlan(email) === 'pro'
+  const p = getOrganizerPlan(email)
+  return p === 'pro' || p === 'business'
 }

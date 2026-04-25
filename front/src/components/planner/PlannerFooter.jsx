@@ -10,7 +10,7 @@ export default function PlannerFooter({ onOpenAuth }) {
     'block text-left text-sm text-slate-400 transition hover:text-emerald-300/95 focus-visible:outline focus-visible:ring-2 focus-visible:ring-emerald-500/40 rounded-sm'
 
   return (
-    <footer id="planner-footer" className="border-t border-white/10 bg-slate-950/90">
+    <footer id="planner-footer" className="border-t border-white/[0.08] bg-slate-950/90 backdrop-blur-sm">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-14">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
