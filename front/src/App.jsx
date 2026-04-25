@@ -22,6 +22,9 @@ import FavoritesPage from './pages/FavoritesPage.jsx'
 import TravelerChatsPage from './pages/TravelerChatsPage.jsx'
 import BookingChatPage from './pages/BookingChatPage.jsx'
 import OrganizerMessagesPage from './pages/OrganizerMessagesPage.jsx'
+import SafeDealPage from './pages/SafeDealPage.jsx'
+import OrganizerPlanPage from './pages/OrganizerPlanPage.jsx'
+import OrganizerMapPage from './pages/OrganizerMapPage.jsx'
 import { OrganizerOnly, TravelerOnly } from './components/routes/RoleRoutes.jsx'
 
 export default function App() {
@@ -53,6 +56,22 @@ export default function App() {
                     element={
                       <OrganizerOnly>
                         <OrganizerTourEditorPage />
+                      </OrganizerOnly>
+                    }
+                  />
+                  <Route
+                    path="organizer/plan"
+                    element={
+                      <OrganizerOnly>
+                        <OrganizerPlanPage />
+                      </OrganizerOnly>
+                    }
+                  />
+                  <Route
+                    path="organizer/map"
+                    element={
+                      <OrganizerOnly>
+                        <OrganizerMapPage />
                       </OrganizerOnly>
                     }
                   />
@@ -105,6 +124,7 @@ export default function App() {
                     }
                   />
                   <Route path="help" element={<HelpPage />} />
+                  <Route path="safe-deal" element={<SafeDealPage />} />
                   <Route path="contacts" element={<ContactsPage />} />
                   <Route path="legal/:docId" element={<LegalPage />} />
                   <Route path="profile" element={<ProfilePage />} />

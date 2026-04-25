@@ -171,7 +171,7 @@ export default function ProfilePage() {
             <h2 className="text-sm font-semibold text-amber-100">{p.organizerCommissionTitle}</h2>
             <p className="mt-2 text-sm text-amber-100/75">{p.organizerCommissionText}</p>
             <Link to="/legal/organizers" className="mt-3 inline-block text-xs text-amber-200 underline">
-              /legal/organizers
+              {p.organizerLegalDocLink}
             </Link>
           </div>
           <div className="rounded-2xl border border-white/10 bg-wa-card/50 p-5">

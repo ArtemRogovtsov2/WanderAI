@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import DocumentTitle from '../components/layout/DocumentTitle.jsx'
 import { seoTourDetail } from '../content/seoCopy.js'
@@ -10,6 +11,7 @@ import { useBookingChats } from '../context/BookingChatsContext.jsx'
 import StarRating from '../components/organizers/StarRating.jsx'
 import TourReviewsSection from '../components/tours/TourReviewsSection.jsx'
 import TourRoadRouteSection from '../components/tours/TourRoadRouteSection.jsx'
+import { trackWanderEvent } from '../utils/analytics'
 
 export default function TourDetailPage() {
   const { slug } = useParams()
@@ -28,16 +30,27 @@ export default function TourDetailPage() {
   const orgContact = tour ? getOrganizerContactForTour(tour, org) : { organizerEmail: '', organizerId: '' }
   const hasChatEmail = Boolean(orgContact.organizerEmail)
   const isTraveler = isLoggedIn && user?.role === 'traveler'
+  const [bookingAmount, setBookingAmount] = useState('')
+  const [bookingPeople, setBookingPeople] = useState('')
 
-  function startBookingChat() {
+  async function startBookingChat() {
     if (!isTraveler || !tour || !hasChatEmail) return
-    const th = openThread(tour, { email: user.email, name: user.name }, orgContact, { kind: 'booking' })
+    const amt = String(bookingAmount).trim() ? Math.max(0, Number(bookingAmount)) : undefined
+    const people = String(bookingPeople).trim() ? Math.max(1, Math.floor(Number(bookingPeople))) : undefined
+    trackWanderEvent('wander_booking_intent', { tourSlug: tour.slug, quotedAmountKgs: amt, travelersCount: people })
+    const th = await openThread(tour, { email: user.email, name: user.name }, orgContact, {
+      kind: 'booking',
+      deal: {
+        quotedAmountKgs: amt != null && !Number.isNaN(amt) ? amt : undefined,
+        travelersCount: people,
+      },
+    })
     if (th) navigate(`/chats/${th.id}`)
   }
 
-  function startInquiryChat() {
+  async function startInquiryChat() {
     if (!isTraveler || !tour || !hasChatEmail) return
-    const th = openThread(tour, { email: user.email, name: user.name }, orgContact, { kind: 'inquiry' })
+    const th = await openThread(tour, { email: user.email, name: user.name }, orgContact, { kind: 'inquiry' })
     if (th) navigate(`/chats/${th.id}`)
   }
 
@@ -71,11 +84,18 @@ export default function TourDetailPage() {
             ) : null}
           </div>
           <div className="p-5 sm:p-10">
-            {tour.isHot ? (
-              <span className="inline-block rounded-full bg-orange-500/90 px-3 py-1 text-xs font-bold uppercase text-white">
-                {td.hot}
-              </span>
-            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {tour.isHot ? (
+                <span className="inline-block rounded-full bg-orange-500/90 px-3 py-1 text-xs font-bold uppercase text-white">
+                  {td.hot}
+                </span>
+              ) : null}
+              {tour.isPromoted ? (
+                <span className="inline-block rounded-full border border-violet-400/50 bg-violet-600/80 px-3 py-1 text-xs font-bold uppercase text-violet-50">
+                  {td.promoted}
+                </span>
+              ) : null}
+            </div>
             <div className="mt-3 flex flex-wrap items-start justify-between gap-3 sm:mt-4">
               <h1 className="font-display text-xl font-bold leading-tight text-white sm:text-3xl">{tour.title}</h1>
               {isLoggedIn && user?.role === 'traveler' ? (
@@ -144,6 +164,49 @@ export default function TourDetailPage() {
               {tour.startDates.length > 0 ? tour.startDates.join(', ') : td.onRequest}
               {tour.startDatesNote ? ` · ${tour.startDatesNote}` : ''}
             </p>
+
+            {isTraveler && hasChatEmail ? (
+              <div className="mt-8 rounded-2xl border border-teal-500/20 bg-slate-950/50 p-4 sm:p-5">
+                <h3 className="text-sm font-semibold text-white">{td.bookingMetaTitle}</h3>
+                <p className="mt-1.5 text-xs text-slate-500">{td.bookingMetaHint}</p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="wa-label" htmlFor="wa-bk-amount">
+                      {td.bookingMetaAmount}
+                    </label>
+                    <input
+                      id="wa-bk-amount"
+                      type="number"
+                      min={0}
+                      value={bookingAmount}
+                      onChange={(e) => setBookingAmount(e.target.value)}
+                      placeholder={String(tour.priceFrom)}
+                      className="wa-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="wa-label" htmlFor="wa-bk-people">
+                      {td.bookingMetaPeople}
+                    </label>
+                    <input
+                      id="wa-bk-people"
+                      type="number"
+                      min={1}
+                      value={bookingPeople}
+                      onChange={(e) => setBookingPeople(e.target.value)}
+                      placeholder="2"
+                      className="wa-input"
+                    />
+                  </div>
+                </div>
+                <p className="mt-3 text-xs text-slate-500">
+                  {td.fintechMvp}{' '}
+                  <Link to="/safe-deal" className="text-violet-300 hover:underline">
+                    {td.safeDealLink}
+                  </Link>
+                </p>
+              </div>
+            ) : null}
 
             {org ? (
               <div className="mt-10 rounded-2xl border border-white/10 bg-slate-950/60 p-5">

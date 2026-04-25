@@ -22,7 +22,14 @@ export interface TourDayPlan {
 }
 
 /** Тип остановки на дорожном маршруте (ИИ / ручной ввод организатора) */
-export type TourRoadStopType = 'food' | 'toilet' | 'photo' | 'rest' | 'waypoint'
+export type TourRoadStopType =
+  | 'food'
+  | 'toilet'
+  | 'photo'
+  | 'rest'
+  | 'waypoint'
+  | 'fuel'
+  | 'lodging'
 
 export interface TourRoadStop {
   /** Порядок в списке (1-based) */
@@ -40,6 +47,25 @@ export interface TourRoadStop {
   comment?: string
   /** Минуты в пути от предыдущей точки (0 для старта) */
   legMinutesFromPrevious?: number
+  /** Для многодневного маршрута: номер дня (1-based), если задано */
+  dayIndex?: number
+}
+
+/** Ночёвка в многодневном сегменте */
+export interface TourRoadOvernight {
+  name: string
+  lat?: number
+  lng?: number
+  comment?: string
+}
+
+/** Один день / сегмент дорожного маршрута */
+export interface TourRoadLeg {
+  day: number
+  title?: string
+  summary?: string
+  overnight?: TourRoadOvernight
+  stops: TourRoadStop[]
 }
 
 /** Детальный маршрут по дороге между пунктами (платный ИИ для организаторов) */
@@ -47,7 +73,13 @@ export interface TourRoadRoute {
   summary?: string
   /** Суммарное время в пути (мин), без длительности остановок */
   totalTravelMinutes?: number
+  /**
+   * Плоский список остановок (однодневный или склейка для обратной совместимости).
+   * Если задано `legs`, дублирует все остановки по порядку.
+   */
   stops: TourRoadStop[]
+  /** Многодневный маршрут: дни, ночёвки, остановки по сегментам */
+  legs?: TourRoadLeg[]
 }
 
 export interface TourItem {
@@ -91,6 +123,8 @@ export interface TourItem {
   /** Теги для фильтра и ИИ */
   tags: string[]
   isHot: boolean
+  /** Платное продвижение в выдаче (MVP: флаг + сортировка) */
+  isPromoted?: boolean
   /** Регионы КР */
   regions: string[]
   createdAt: string
@@ -157,6 +191,9 @@ export interface TourReview {
   createdAt: string
 }
 
+/** Статус сделки в чате брони (для воронки и будущей CPA) */
+export type DealStatus = 'pending' | 'confirmed' | 'cancelled'
+
 export type BookingMessageRole = 'traveler' | 'organizer' | 'system'
 
 export interface BookingChatMessage {
@@ -179,6 +216,12 @@ export interface BookingThread {
   messages: BookingChatMessage[]
   /** Организатор отметил, что тур завершён — путешественник может оставить отзыв */
   tourCompleted?: boolean
+  /** Согласование брони: ожидание / подтверждён / отменён */
+  dealStatus?: DealStatus
+  /** Ориентир суммы (сом), согласованный путешественником при заявке */
+  quotedAmountKgs?: number
+  /** Число путешественников в заявке */
+  travelersCount?: number
   createdAt: string
   updatedAt: string
 }

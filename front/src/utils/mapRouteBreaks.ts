@@ -30,6 +30,12 @@ function polylineLengthMeters(latlngs: LatLng[]): number {
   return t
 }
 
+/** Суммарная длина ломаной по сфере, км. */
+export function polylineLengthKm(latlngs: LatLng[]): number {
+  if (latlngs.length < 2) return 0
+  return polylineLengthMeters(latlngs) / 1000
+}
+
 /** Точка на полилинии на заданном расстоянии от начала (метры). */
 export function pointAtDistanceAlongPolyline(latlngs: LatLng[], targetM: number): LatLng | null {
   if (latlngs.length < 2) return null

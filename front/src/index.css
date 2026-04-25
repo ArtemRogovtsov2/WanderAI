@@ -213,6 +213,26 @@
   animation-delay: 0.42s;
 }
 
+.wa-chat-scrollbar {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(45, 212, 191, 0.4) rgba(15, 23, 42, 0.55);
+}
+
+.wa-chat-scrollbar::-webkit-scrollbar {
+  width: 7px;
+}
+
+.wa-chat-scrollbar::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.45);
+  border-radius: 8px;
+}
+
+.wa-chat-scrollbar::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.5), rgba(45, 212, 191, 0.38));
+  border-radius: 8px;
+}
+
 .wa-chat-shell {
   animation: wa-fade-in 0.4s ease-out both;
 }

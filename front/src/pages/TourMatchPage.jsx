@@ -9,7 +9,7 @@ export default function TourMatchPage() {
   return (
     <>
       <DocumentTitle title={m.title} description={m.description} />
-      <div className="wa-page max-w-3xl">
+      <div className="wa-page max-w-4xl">
         <p className="text-xs font-semibold uppercase tracking-wider text-teal-300/90">{m.badge}</p>
         <h1 className="wa-h1 mt-3">{m.heading}</h1>
         <p className="wa-lead">{m.lead}</p>

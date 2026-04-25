@@ -14,7 +14,7 @@ export default function BookingChatPage({ mode }) {
   const { t, lang } = useI18n()
   const bc = t.bookingChat
   const { user } = useAuth()
-  const { getThread, appendMessage, markTourCompleted } = useBookingChats()
+  const { getThread, appendMessage, markTourCompleted, setDealStatus } = useBookingChats()
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const bottomRef = useRef(null)
@@ -43,6 +43,8 @@ export default function BookingChatPage({ mode }) {
     setDraft('')
     window.setTimeout(() => setSending(false), 180)
   }, [draft, thread, user, sending, mode, appendMessage])
+
+  const numLocale = lang === 'en' ? 'en-GB' : 'ru-RU'
 
   function formatTime(iso) {
     try {
@@ -116,6 +118,65 @@ export default function BookingChatPage({ mode }) {
 
         {thread.tourCompleted ? (
           <p className="mb-3 rounded-lg border border-teal-500/30 bg-teal-950/25 px-3 py-2 text-xs text-teal-100/90">{bc.tourMarkedDone}</p>
+        ) : null}
+
+        {thread.quotedAmountKgs != null || thread.travelersCount != null || thread.dealStatus ? (
+          <div className="mb-3 rounded-xl border border-white/10 bg-slate-900/60 px-3 py-2.5 text-xs text-slate-300 sm:text-sm">
+            <p className="font-medium text-slate-200">{bc.dealBlockTitle}</p>
+            {thread.quotedAmountKgs != null ? (
+              <p>
+                {bc.dealAmount}: {thread.quotedAmountKgs.toLocaleString(numLocale)} {bc.kgs}
+              </p>
+            ) : null}
+            {thread.travelersCount != null ? (
+              <p>
+                {bc.dealPeople}: {thread.travelersCount}
+              </p>
+            ) : null}
+            <p className="mt-1 text-slate-400">
+              {bc.dealStatusLabel}{' '}
+              <span className="text-emerald-200/90">
+                {thread.dealStatus === 'confirmed'
+                  ? bc.statusConfirmed
+                  : thread.dealStatus === 'cancelled'
+                    ? bc.statusCancelled
+                    : bc.statusPending}
+              </span>
+            </p>
+          </div>
+        ) : null}
+
+        {mode === 'organizer' && !thread.tourCompleted ? (
+          <div className="mb-3 flex flex-wrap gap-2">
+            <span className="w-full text-[10px] font-medium uppercase tracking-wide text-slate-500">{bc.setStatus}</span>
+            {thread.dealStatus !== 'pending' ? (
+              <button
+                type="button"
+                onClick={() => setDealStatus(thread.id, 'pending')}
+                className="rounded-lg border border-slate-600 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-200"
+              >
+                {bc.setPending}
+              </button>
+            ) : null}
+            {thread.dealStatus !== 'confirmed' ? (
+              <button
+                type="button"
+                onClick={() => setDealStatus(thread.id, 'confirmed')}
+                className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-3 py-1.5 text-xs text-emerald-100"
+              >
+                {bc.setConfirmed}
+              </button>
+            ) : null}
+            {thread.dealStatus !== 'cancelled' ? (
+              <button
+                type="button"
+                onClick={() => setDealStatus(thread.id, 'cancelled')}
+                className="rounded-lg border border-amber-500/30 bg-amber-950/20 px-3 py-1.5 text-xs text-amber-100"
+              >
+                {bc.setCancelled}
+              </button>
+            ) : null}
+          </div>
         ) : null}
 
         {mode === 'organizer' && !thread.tourCompleted ? (

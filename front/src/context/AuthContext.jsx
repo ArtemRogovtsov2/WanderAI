@@ -1,4 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import {
+  useWanderBackend,
+  getMe,
+  clearWanderApiTokens,
+  hasWanderSessionToken,
+  mapApiUserToLocal,
+  patchProfileProfile,
+} from '../api/wanderaiClient.js'
 
 const STORAGE_KEY = 'wanderai_user_v1'
 /** Сохраняем email+роль для восстановления роли после выхода (демо; в проде — сервер). */
@@ -69,8 +77,35 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
 
   useEffect(() => {
-    const u = readStoredUser()
-    if (u) setUser(u)
+    let cancelled = false
+    void (async () => {
+      if (useWanderBackend) {
+        if (!hasWanderSessionToken()) {
+          if (!cancelled) setUser(null)
+          return
+        }
+        const me = await getMe()
+        if (cancelled) return
+        if (me) {
+          const u = mapApiUserToLocal(me)
+          setUser(u)
+          persistSessionMeta(u)
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(u))
+          } catch {
+            /* ignore */
+          }
+        } else {
+          setUser(null)
+        }
+        return
+      }
+      const u = readStoredUser()
+      if (u) setUser(u)
+    })()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const persist = useCallback((u) => {
@@ -176,6 +211,22 @@ export function AuthProvider({ children }) {
         }
         persist(out)
         persistSessionMeta(out)
+        if (useWanderBackend) {
+          const apiPatch = {}
+          if (Object.prototype.hasOwnProperty.call(patch, 'phone')) apiPatch.phone = out.phone
+          if (Object.prototype.hasOwnProperty.call(patch, 'age')) apiPatch.age = out.age
+          if (Object.prototype.hasOwnProperty.call(patch, 'nationality')) apiPatch.nationality = out.nationality
+          if (out.travelerPreferences) apiPatch.travelerPreferences = out.travelerPreferences
+          if (out.organizer) apiPatch.organizer = out.organizer
+          if (Object.prototype.hasOwnProperty.call(patch, 'avatarUrl')) apiPatch.avatarUrl = patch.avatarUrl
+          if (Object.prototype.hasOwnProperty.call(patch, 'organizerAiRoutePaid')) {
+            apiPatch.organizerAiRoutePaid = out.organizerAiRoutePaid
+          }
+          if (Object.prototype.hasOwnProperty.call(patch, 'name')) apiPatch.name = out.name
+          if (Object.keys(apiPatch).length) {
+            void patchProfileProfile(apiPatch).catch(() => {})
+          }
+        }
         return out
       })
     },
@@ -184,6 +235,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     setUser(null)
+    if (useWanderBackend) clearWanderApiTokens()
     try {
       localStorage.removeItem(STORAGE_KEY)
     } catch {
@@ -195,6 +247,7 @@ export function AuthProvider({ children }) {
     () => ({
       user,
       isLoggedIn: Boolean(user?.email),
+      useWanderBackend,
       login,
       logout,
       updateUser,

@@ -64,11 +64,18 @@ export default function TourCard({ tour, matchMeta }) {
         {tour.coverImage ? (
           <img src={tour.coverImage} alt="" className="h-full w-full object-cover" loading="lazy" />
         ) : null}
-        {tour.isHot ? (
-          <span className="absolute left-3 top-3 rounded-full bg-orange-500/95 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white shadow">
-            {tc.hot}
-          </span>
-        ) : null}
+        <div className="absolute left-3 top-3 z-[1] flex max-w-[calc(100%-5rem)] flex-wrap gap-2">
+          {tour.isHot ? (
+            <span className="rounded-full bg-orange-500/95 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white shadow">
+              {tc.hot}
+            </span>
+          ) : null}
+          {tour.isPromoted ? (
+            <span className="rounded-full border border-violet-400/40 bg-violet-600/90 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-violet-50 shadow">
+              {tc.promoted}
+            </span>
+          ) : null}
+        </div>
         {showFavorite ? (
           <button
             type="button"

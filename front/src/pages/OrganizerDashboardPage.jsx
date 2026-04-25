@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import DocumentTitle from '../components/layout/DocumentTitle.jsx'
+import PromoteTourModal from '../components/organizers/PromoteTourModal.jsx'
 import { SEO_ORGANIZER_DASHBOARD } from '../content/seoCopy.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useCatalogTours } from '../context/CatalogToursContext.jsx'
@@ -9,8 +11,9 @@ export default function OrganizerDashboardPage() {
   const { t } = useI18n()
   const d = t.organizerDashboard
   const { user, updateUser } = useAuth()
-  const { myPublishedTours } = useCatalogTours()
+  const { myPublishedTours, updateMyPublishedTour } = useCatalogTours()
   const { setAuthView } = useOutletContext() || {}
+  const [promoteTour, setPromoteTour] = useState(/** @type {import('../types/tourTypes').TourItem | null} */ (null))
 
   if (user?.role !== 'organizer') {
     return (
@@ -63,6 +66,22 @@ export default function OrganizerDashboardPage() {
 
         <div className="mt-8 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
           <Link
+            to="/organizer/plan"
+            className="rounded-2xl border border-sky-500/30 bg-sky-950/20 p-6 transition hover:border-sky-400/45"
+          >
+            <h2 className="font-semibold text-white">{d.cardPlanTitle}</h2>
+            <p className="mt-2 text-sm text-slate-400">{d.cardPlanBody}</p>
+            <span className="mt-4 inline-block text-sm text-sky-300">{d.cardPlanCta} →</span>
+          </Link>
+          <Link
+            to="/organizer/map"
+            className="rounded-2xl border border-fuchsia-500/30 bg-fuchsia-950/20 p-6 transition hover:border-fuchsia-400/45"
+          >
+            <h2 className="font-semibold text-white">{d.cardMapTitle}</h2>
+            <p className="mt-2 text-sm text-slate-400">{d.cardMapBody}</p>
+            <span className="mt-4 inline-block text-sm text-fuchsia-300">{d.cardMapCta} →</span>
+          </Link>
+          <Link
             to="/organizer/messages"
             className="rounded-2xl border border-teal-500/30 bg-teal-950/25 p-6 transition hover:border-teal-400/50"
           >
@@ -91,24 +110,47 @@ export default function OrganizerDashboardPage() {
         <section className="mt-12">
           <h2 className="text-lg font-semibold text-white">{d.listTitle}</h2>
           <p className="mt-1 text-sm text-slate-500">{d.listLead}</p>
+          <p className="mt-2 text-xs text-fuchsia-200/70">{d.cardPromoteBody}</p>
           {myPublishedTours.length === 0 ? (
             <p className="mt-6 text-sm text-slate-500">{d.listEmpty}</p>
           ) : (
             <ul className="mt-4 space-y-3">
               {myPublishedTours.map((tour) => (
-                <li key={tour.slug}>
+                <li key={tour.slug} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <Link
                     to={`/tours/${tour.slug}`}
-                    className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-950/50 px-4 py-3 text-sm text-slate-200 transition hover:border-violet-500/30"
+                    className="flex flex-1 items-center justify-between rounded-xl border border-white/10 bg-slate-950/50 px-4 py-3 text-sm text-slate-200 transition hover:border-violet-500/30"
                   >
                     <span>{tour.title}</span>
-                    <span className="text-xs text-emerald-400/90">{d.published}</span>
+                    <span className="text-xs text-emerald-400/90">
+                      {tour.isPromoted ? d.promoteTourActive : d.published}
+                    </span>
                   </Link>
+                  {!tour.isPromoted ? (
+                    <button
+                      type="button"
+                      onClick={() => setPromoteTour(tour)}
+                      className="wa-btn-ghost min-h-10 shrink-0 px-4 text-xs"
+                    >
+                      {d.promoteTour}
+                    </button>
+                  ) : null}
                 </li>
               ))}
             </ul>
           )}
         </section>
+        <PromoteTourModal
+          open={Boolean(promoteTour)}
+          onClose={() => setPromoteTour(null)}
+          tour={promoteTour}
+          onConfirm={() => {
+            if (promoteTour) {
+              updateMyPublishedTour(promoteTour.slug, { isPromoted: true })
+            }
+            setPromoteTour(null)
+          }}
+        />
       </div>
     </>
   )

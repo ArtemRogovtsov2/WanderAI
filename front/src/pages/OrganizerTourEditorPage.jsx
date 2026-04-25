@@ -13,7 +13,13 @@ import { postChatMessages } from '../services/assistantChatService'
 import { humanizeChatError } from '../utils/humanizeError.js'
 import { extractJsonObject } from '../utils/extractJsonFromAssistant.ts'
 import { normalizeTourRoadRoute } from '../utils/normalizeTourRoadRoute.ts'
+import {
+  buildOrganizerRoadRouteContext,
+  enrichTourRoadRouteWithGeometry,
+  mergeSuggestRouteBreaksIfSparse,
+} from '../utils/buildOrganizerRoadRouteContext.ts'
 import TourRoadRouteSection from '../components/tours/TourRoadRouteSection.jsx'
+import RoadRouteEditorMap from '../components/organizers/RoadRouteEditorMap.jsx'
 import heroHomeWebp from '@assets/hero-home.webp'
 import { SEED_ORGANIZERS } from '../data/toursSeed.js'
 
@@ -131,6 +137,8 @@ export default function OrganizerTourEditorPage() {
   const [routeStopFreq, setRouteStopFreq] = useState('moderate')
   /** @type {import('../types/tourTypes').TourRoadRoute | null} */
   const [roadRoute, setRoadRoute] = useState(null)
+  /** @type {Array<[number, number]> | null} */
+  const [roadRoutePolyline, setRoadRoutePolyline] = useState(null)
   const [routeAiLoading, setRouteAiLoading] = useState(false)
   const [routeAiError, setRouteAiError] = useState(null)
 
@@ -171,11 +179,15 @@ export default function OrganizerTourEditorPage() {
       arrival: e.roadArrival,
       departure: e.roadDepartureLabel,
       legFromPrev: e.roadLegFromPrev,
+      roadDay: e.roadDay,
+      roadOvernight: e.roadOvernight,
       type_food: e.roadTypeFood,
       type_toilet: e.roadTypeToilet,
       type_photo: e.roadTypePhoto,
       type_rest: e.roadTypeRest,
       type_waypoint: e.roadTypeWaypoint,
+      type_fuel: e.roadTypeFuel,
+      type_lodging: e.roadTypeLodging,
     }),
     [e]
   )
@@ -188,9 +200,16 @@ export default function OrganizerTourEditorPage() {
       setRouteAiError(e.roadErrPlaces)
       return
     }
+    const durationDays = Math.max(1, Math.floor(Number(form.durationDays) || 1))
     setRouteAiLoading(true)
     setRouteAiError(null)
+    setRoadRoutePolyline(null)
     try {
+      const ctx = await buildOrganizerRoadRouteContext(from, to, durationDays)
+      if (!ctx) {
+        setRouteAiError(e.roadErrRoute)
+        return
+      }
       const content = await postChatMessages([
         { role: 'system', content: ORGANIZER_ROAD_ROUTE_JSON_SYSTEM },
         {
@@ -201,6 +220,8 @@ export default function OrganizerTourEditorPage() {
             departureTime: routeDepartureTime.trim() || '08:00',
             groupType: routeGroupType,
             stopFrequency: routeStopFreq,
+            durationDays,
+            routeContextText: ctx.statsForPrompt,
           }),
         },
       ])
@@ -210,7 +231,10 @@ export default function OrganizerTourEditorPage() {
         setRouteAiError(e.roadParseError)
         return
       }
-      setRoadRoute(normalized)
+      const enriched = await enrichTourRoadRouteWithGeometry(normalized, ctx.polyline)
+      const merged = mergeSuggestRouteBreaksIfSparse(enriched, ctx.polyline)
+      setRoadRoute(merged)
+      setRoadRoutePolyline(ctx.polyline)
     } catch (err) {
       setRouteAiError(humanizeChatError(err instanceof Error ? err.message : String(err)))
     } finally {
@@ -224,8 +248,10 @@ export default function OrganizerTourEditorPage() {
     routeDepartureTime,
     routeGroupType,
     routeStopFreq,
+    form.durationDays,
     e.roadErrPlaces,
     e.roadParseError,
+    e.roadErrRoute,
   ])
 
   const handleSave = useCallback(
@@ -563,6 +589,16 @@ export default function OrganizerTourEditorPage() {
                     />
                   </div>
                   <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-400">{e.fDuration}</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={form.durationDays}
+                      onChange={(ev) => update({ durationDays: ev.target.value })}
+                      className="min-h-[48px] w-full rounded-xl border border-slate-600 bg-slate-900 px-3 text-slate-100 outline-none focus:border-teal-500/50"
+                    />
+                  </div>
+                  <div>
                     <label className="mb-1 block text-xs font-medium text-slate-400">{e.roadGroupType}</label>
                     <select
                       value={routeGroupType}
@@ -600,13 +636,29 @@ export default function OrganizerTourEditorPage() {
                   {roadRoute?.stops?.length ? (
                     <button
                       type="button"
-                      onClick={() => setRoadRoute(null)}
+                      onClick={() => {
+                        setRoadRoute(null)
+                        setRoadRoutePolyline(null)
+                      }}
                       className="min-h-[48px] rounded-xl border border-white/20 px-5 text-sm font-medium text-slate-300 hover:bg-white/5"
                     >
                       {e.roadClear}
                     </button>
                   ) : null}
                 </div>
+                {roadRoute?.stops?.length && roadRoutePolyline && roadRoutePolyline.length > 1 ? (
+                  <div className="mt-6">
+                    <p className="mb-2 text-xs font-medium text-slate-500">{e.roadMapTitle}</p>
+                    <RoadRouteEditorMap
+                      polyline={roadRoutePolyline}
+                      stops={roadRoute.stops}
+                      labels={roadRouteLabels}
+                      mapPointLabel={e.roadMapPoint}
+                    />
+                    <p className="mt-2 text-xs text-slate-500">{e.roadMapOpenPopup}</p>
+                    <p className="mt-1 text-xs text-slate-600">{e.roadMapNote}</p>
+                  </div>
+                ) : null}
                 {roadRoute?.stops?.length ? (
                   <div className="mt-6 rounded-xl border border-white/10 bg-slate-950/40 p-4">
                     <TourRoadRouteSection route={roadRoute} labels={roadRouteLabels} />

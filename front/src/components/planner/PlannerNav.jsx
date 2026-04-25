@@ -73,6 +73,9 @@ export default function PlannerNav({ onOpenAuth }) {
             <NavLink to="/organizer/messages" onClick={oc} className={({ isActive }) => linkClass(isActive, mobile)}>
               {t.nav.organizerMessages}
             </NavLink>
+            <NavLink to="/organizer/map" onClick={oc} className={({ isActive }) => linkClass(isActive, mobile)}>
+              {t.nav.organizerMap}
+            </NavLink>
           </>
         ) : null}
         <NavLink to="/help" onClick={oc} className={({ isActive }) => linkClass(isActive, mobile)}>

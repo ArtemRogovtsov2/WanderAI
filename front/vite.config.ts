@@ -241,6 +241,30 @@ export default defineConfig(({ mode }) => {
           target: chatProxyTarget,
           changeOrigin: true,
         },
+        '/api/analytics': {
+          target: chatProxyTarget,
+          changeOrigin: true,
+        },
+        '/api/auth': {
+          target: chatProxyTarget,
+          changeOrigin: true,
+        },
+        '/api/tours': {
+          target: chatProxyTarget,
+          changeOrigin: true,
+        },
+        '/api/threads': {
+          target: chatProxyTarget,
+          changeOrigin: true,
+        },
+        '/api/payments': {
+          target: chatProxyTarget,
+          changeOrigin: true,
+        },
+        '/api/fintech': {
+          target: chatProxyTarget,
+          changeOrigin: true,
+        },
       },
     },
   }

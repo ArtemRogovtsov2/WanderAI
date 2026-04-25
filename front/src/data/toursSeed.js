@@ -110,6 +110,7 @@ export const SEED_TOURS = [
     startDates: ['2026-04-12', '2026-05-03', '2026-06-14'],
     tags: ['юрты', 'горы', 'активный', 'семейный'],
     isHot: true,
+    isPromoted: true,
     regions: ['Нарынская область'],
     createdAt: '2026-01-10',
     updatedAt: '2026-03-20',

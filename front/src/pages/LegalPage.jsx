@@ -1,22 +1,27 @@
 import { Link, useParams } from 'react-router-dom'
 import DocumentTitle from '../components/layout/DocumentTitle.jsx'
-import { LEGAL_DOC_IDS, LEGAL_DOC_META, LEGAL_SECTIONS } from '../content/legalRu.js'
+import { getLegalContent, LEGAL_DOC_IDS } from '../content/getLegalContent.js'
+import { useI18n } from '../context/I18nContext.jsx'
 
 export default function LegalPage() {
   const { docId } = useParams()
-  const meta = docId ? LEGAL_DOC_META[docId] : null
-  const sections = docId ? LEGAL_SECTIONS[docId] : null
+  const { t, lang } = useI18n()
+  const lp = t.legalPage
+  const { meta: LEGAL_DOC_META, sections: LEGAL_SECTIONS } = getLegalContent(lang)
 
-  if (!docId || !meta || !sections || !LEGAL_DOC_IDS.includes(docId)) {
+  if (!docId || !LEGAL_DOC_META[docId] || !LEGAL_SECTIONS[docId] || !LEGAL_DOC_IDS.includes(docId)) {
     return (
       <div className="mx-auto max-w-lg px-4 py-20 text-center text-slate-400">
-        <p>Документ не найден.</p>
+        <p>{lp.notFound}</p>
         <Link to="/" className="mt-4 inline-block text-emerald-400">
-          На главную
+          {lp.backHome}
         </Link>
       </div>
     )
   }
+
+  const meta = LEGAL_DOC_META[docId]
+  const sections = LEGAL_SECTIONS[docId]
 
   return (
     <>
@@ -24,13 +29,15 @@ export default function LegalPage() {
       <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
         <nav className="text-xs text-slate-500">
           <Link to="/" className="hover:text-slate-300">
-            Главная
+            {lp.navHome}
           </Link>
           <span className="mx-2">/</span>
-          <span>Юридические документы</span>
+          <span>{lp.navLegal}</span>
         </nav>
         <h1 className="mt-6 font-display text-2xl font-bold text-white sm:text-3xl">{meta.title}</h1>
-        <p className="mt-2 text-xs text-slate-500">Обновлено: {meta.updated}</p>
+        <p className="mt-2 text-xs text-slate-500">
+          {lp.updated}: {meta.updated}
+        </p>
         <div className="prose prose-invert mt-10 max-w-none space-y-8">
           {sections.map((block) => (
             <section key={block.h}>
@@ -40,7 +47,7 @@ export default function LegalPage() {
           ))}
         </div>
         <div className="mt-14 border-t border-white/10 pt-8">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Другие документы</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{lp.otherDocs}</p>
           <ul className="mt-3 flex flex-wrap gap-3 text-sm">
             {LEGAL_DOC_IDS.filter((id) => id !== docId).map((id) => (
               <li key={id}>

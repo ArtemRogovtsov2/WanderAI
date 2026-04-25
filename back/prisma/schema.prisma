@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  traveler
+  organizer
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         UserRole
+  name         String
+  /// Расширяемый профиль: organizer, travelerPreferences, avatarUrl, phone и т.д.
+  profileJson  Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  publishedTours PublishedTour[]
+  refreshTokens  RefreshToken[]
+  threadsAsTraveler BookingThread[]
+
+  /// Аналитика, оплаты
+  analyticsEvents  AnalyticsEvent[]
+  paymentIntents     PaymentIntent[]
+  paymentIdempotency IdempotencyKey[]
+}
+
+/// Опубликованные организатором туры (тело в JSON, как на фронте).
+model PublishedTour {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  slug      String   @unique
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId])
+}
+
+/// Сообщения в JSON, как в BookingChatsContext.
+model BookingThread {
+  id                String   @id @default(cuid())
+  travelerId        String
+  traveler          User     @relation(fields: [travelerId], references: [id], onDelete: Cascade)
+  tourSlug          String
+  tourTitle         String
+  organizerId       String
+  organizerEmail    String
+  messages          Json
+  dealStatus        String   @default("pending")
+  quotedAmountKgs   Float?
+  travelersCount    Int?
+  tourCompleted     Boolean  @default(false)
+  travelerName      String
+  /// Дублируем email путешественника для удобства (индексы / поиск).
+  travelerEmail     String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  fintechStubs     FintechEscrowStub[]
+
+  @@index([travelerEmail])
+  @@index([organizerEmail])
+  @@index([tourSlug])
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  name      String
+  payload   Json
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([userId])
+}
+
+model RefreshToken {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// P3: идемпотентные ключи клиента (создать намерение оплаты один раз).
+model IdempotencyKey {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Имя сущности, например payment_intent:uuid
+  resultRef String
+  createdAt DateTime @default(now())
+}
+
+model PaymentIntent {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       String   @default("stub")
+  providerRef    String?
+  amountMinor    Int
+  currency       String   @default("KGS")
+  status         String   @default("created")
+  metadata       Json     @default("{}")
+  idempotencyKey String?  @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([provider, providerRef])
+}
+
+/// P3: входящие вебхуки — не обрабатываем дубликат eventId от провайдера.
+model WebhookInbox {
+  id          String    @id @default(cuid())
+  provider    String
+  eventId     String
+  payload     Json
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+
+  @@unique([provider, eventId])
+}
+
+/// P4: заглушка эскроу (связь с тредом, статус).
+model FintechEscrowStub {
+  id         String   @id @default(cuid())
+  threadId   String
+  thread     BookingThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  status     String   @default("not_activated")
+  note       String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([threadId])
+}

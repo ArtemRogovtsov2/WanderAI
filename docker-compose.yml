@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wanderai
+      POSTGRES_PASSWORD: wanderai
+      POSTGRES_DB: wanderai
+    ports:
+      - '5432:5432'
+    volumes:
+      - wanderai_pg_data:/var/lib/postgresql/data
+
+volumes:
+  wanderai_pg_data:

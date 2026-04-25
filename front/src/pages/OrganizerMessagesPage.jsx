@@ -34,6 +34,13 @@ export default function OrganizerMessagesPage() {
                   </span>
                   <span className="text-xs text-slate-500">
                     {th.tourCompleted ? bc.badgeCompleted : bc.badgeActive} · {th.messages.length} {bc.messages}
+                    {th.dealStatus === 'confirmed'
+                      ? ` · ${bc.statusConfirmed}`
+                      : th.dealStatus === 'cancelled'
+                        ? ` · ${bc.statusCancelled}`
+                        : th.dealStatus
+                          ? ` · ${bc.statusPending}`
+                          : null}
                   </span>
                 </Link>
               </li>

@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useI18n } from '../../context/I18nContext.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import {
+  getMe,
+  mapApiUserToLocal,
+  postLogin,
+  postRegister,
+  patchProfileProfile,
+} from '../../api/wanderaiClient.js'
 
 export default function AuthSheet({ view, onClose }) {
   const { t } = useI18n()
-  const { login } = useAuth()
+  const { login, useWanderBackend } = useAuth()
   const a = t.auth
 
   const [email, setEmail] = useState('')
@@ -55,12 +62,23 @@ export default function AuthSheet({ view, onClose }) {
     onClose?.()
   }
 
-  function handleLoginSubmit(e) {
+  async function handleLoginSubmit(e) {
     e.preventDefault()
     const em = email.trim()
     const pw = password.trim()
     if (!em || !pw) {
       setError(a.fillFields)
+      return
+    }
+    if (useWanderBackend) {
+      setError('')
+      try {
+        const r = await postLogin(em, pw)
+        login(mapApiUserToLocal(r.user))
+        resetAndClose()
+      } catch (err) {
+        setError(err?.message || 'Login failed')
+      }
       return
     }
     const derived = em.split('@')[0]?.replace(/\./g, ' ') || 'Traveler'
@@ -91,7 +109,7 @@ export default function AuthSheet({ view, onClose }) {
     resetAndClose()
   }
 
-  function handleRegisterTraveler(e) {
+  async function handleRegisterTraveler(e) {
     e.preventDefault()
     const em = email.trim()
     const pw = password.trim()
@@ -104,6 +122,23 @@ export default function AuthSheet({ view, onClose }) {
     if (prefActive) prefs.activeTravel = true
     if (prefFamily) prefs.familyTravel = true
     if (budgetLevel) prefs.budgetLevel = budgetLevel
+    if (useWanderBackend) {
+      setError('')
+      try {
+        await postRegister({ email: em, password: pw, name: nm, role: 'traveler' })
+        if (Object.keys(prefs).length) {
+          await patchProfileProfile({ travelerPreferences: prefs, phone: phone.trim() || undefined })
+        } else if (phone.trim()) {
+          await patchProfileProfile({ phone: phone.trim() })
+        }
+        const me = await getMe()
+        if (me) login(mapApiUserToLocal(me))
+        resetAndClose()
+      } catch (err) {
+        setError(err?.message || 'Register failed')
+      }
+      return
+    }
     login({
       email: em,
       name: nm,
@@ -114,7 +149,7 @@ export default function AuthSheet({ view, onClose }) {
     resetAndClose()
   }
 
-  function handleRegisterOrganizer(e) {
+  async function handleRegisterOrganizer(e) {
     e.preventDefault()
     const em = email.trim()
     const pw = password.trim()
@@ -122,6 +157,30 @@ export default function AuthSheet({ view, onClose }) {
     const ph = orgPhone.trim()
     if (!em || !pw || !co || !ph) {
       setError(a.fillOrganizer)
+      return
+    }
+    if (useWanderBackend) {
+      setError('')
+      try {
+        const reg = await postRegister({ email: em, password: pw, name: co, role: 'organizer' })
+        await patchProfileProfile({
+          name: co,
+          phone: ph,
+          organizer: {
+            companyName: co,
+            description: companyDescription.trim(),
+            messengers: messengers.trim(),
+            contactEmail: em,
+            phone: ph,
+          },
+        })
+        const me = await getMe()
+        if (me) login(mapApiUserToLocal(me))
+        else login(mapApiUserToLocal(reg.user))
+        resetAndClose()
+      } catch (err) {
+        setError(err?.message || 'Register failed')
+      }
       return
     }
     login({
